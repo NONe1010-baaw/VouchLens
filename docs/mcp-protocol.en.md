@@ -1,0 +1,132 @@
+# TestLens MCP Protocol (English reference)
+
+TestLens exposes a **Model Context Protocol (MCP)** server so AI agents can ask the local
+judge for a verdict on evidence they collected. TestLens never operates the software
+under test itself — the agent drives the app and produces screenshots / audio / video,
+and TestLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report.
+
+> The complete Chinese design document with every JSON schema and example lives in
+> [`TestLens-MCP操作协议.md`](TestLens-MCP操作协议.md). This page is a practical English
+> summary of what version 0.0.2 implements.
+
+## Transports
+
+| Entry point | How |
+| --- | --- |
+| **stdio bridge** (recommended) | `TestLens.app/Contents/MacOS/testlens-mcp` — one JSON-RPC message per line. Reads the control token from `~/Library/Application Support/TestLens/control.json`; starts the app in the background with `open -g` if it is not running and waits for the local port. |
+| **Streamable HTTP** | `POST http://127.0.0.1:11436/mcp` with `Authorization: Bearer <token>` from `control.json`. Loopback only. |
+
+Both entries forward to the single app process (`RunCoordinator`), so runs started over
+MCP and runs started from the UI share the same queue, SQLite store and history view.
+
+Protocol versions: **2026-07-28** (stateless: each request carries
+`params._meta["io.modelcontextprotocol/protocolVersion"]` and
+`clientCapabilities`; `server/discover`; responses carry `resultType`) and the
+legacy **2025-11-25 / 2025-06-18** `initialize` handshake. Over HTTP the request must
+also send `MCP-Protocol-Version`, `Mcp-Method` and (for `tools/call` / `resources/read`)
+`Mcp-Name`; a missing or mismatched header returns `-32020 HeaderMismatch`.
+Unsupported versions return `-32022`.
+
+## Tools (fixed order, 9)
+
+| Tool | Purpose |
+| --- | --- |
+| `testlens_status` | Engine state, active run, model availability, MCP status. Read-only. |
+| `testlens_judge` | Submit `expectation` (required), `title`, `steps`, optional `checkpoints[]`, `evidence[{path, note}]`, `model`, `wait_seconds` (0–50, default 20). Returns `JudgementResult`; if not finished, returns `runId` + `next` hint. |
+| `testlens_run_wait` | Wait for a run (`runId`, `wait_seconds` 0–55, default 30). |
+| `testlens_run_get` | Fetch a run immediately (`runId`, `include_raw`). Works for UI-started runs too. |
+| `testlens_run_cancel` | Cancel a queued/running run. Same path as the UI's cancel button. |
+| `testlens_history_list` | Paginated history (`limit`, `offset`, `verdict`, `model`, `source`, `since`). |
+| `testlens_report_get` | Full report (`format=markdown` default, or `json`). |
+| `testlens_models_list` | Model readiness, file sizes, capabilities, licences, download progress. |
+| `testlens_models_download` | Download a model by `modelId` using `Resources/model_link.json` (resume, size + SHA-256 check, source fallback). |
+
+Tool results contain `content: [{type: "text", text}]` for the model and a
+`structuredContent` JSON object for programs. Tool-level failures use
+`isError: true` with `structuredContent.error = {code, message, hint?, details?}`.
+
+### Verdict shape
+
+```json
+{
+  "runId": "A6E5B89B",
+  "status": "completed",
+  "verdict": "fail",
+  "summary": { "passed": 1, "failed": 1, "uncertain": 0, "total": 2 },
+  "checkpoints": [
+    { "index": 1, "name": "…", "verdict": "pass", "confidence": 0.95,
+      "reason": "…", "evidence": ["shot-01.png"] }
+  ],
+  "evidence": [ { "kind": "image", "label": "shot-01.png", "path": "…", "detail": "1200×800" } ],
+  "model": { "id": "qwen3-vl-4b", "displayName": "Qwen3-VL-4B-Instruct" },
+  "durationSec": 12.4,
+  "reportPath": "…/runs/A6E5B89B/report.md"
+}
+```
+
+Overall verdict: any checkpoint `fail` → `fail`; all `pass` → `pass`; otherwise
+`uncertain`. While a run is still going, `verdict` is `null` and a `next` field points
+to `testlens_run_wait`.
+
+## Resources (read-only)
+
+`testlens://status`, `testlens://models`, `testlens://runs`,
+`testlens://runs/{runId}/report`, `testlens://runs/{runId}/result`.
+
+## Tool error codes
+
+`invalid_argument`, `empty_expectation`, `file_not_found`, `unsupported_media`,
+`file_too_large`, `model_unavailable`, `model_not_downloadable`, `busy`, `queue_full`,
+`run_not_found`, `download_in_progress`, `download_failed`, `engine_failed`,
+`cancelled`, `internal_error`.
+
+Protocol-level JSON-RPC errors: `-32601` unknown method, `-32602` invalid params / missing
+`_meta` / missing resource, `-32603` internal, `-32020` header mismatch, `-32022`
+unsupported protocol version.
+
+## Concurrency and state
+
+- One judge at a time (single `llama-server`); FIFO queue holds 4 more; the 6th returns
+  `queue_full` with the current `activeRunId`. Runs get a `runId` immediately even while
+  queued.
+- No MCP sessions: state is passed explicitly with `runId` / `modelId`.
+- One model download at a time; downloads do not block judging.
+- Runs persist in `~/Library/Application Support/TestLens/db.sqlite`; a run interrupted by
+  app termination is marked `failed` (`app_terminated`).
+
+## Security boundaries
+
+- Loopback only (`127.0.0.1`); every HTTP request requires the per-launch bearer token
+  (32 random bytes, stored mode 0600, removed when the app quits).
+- No shell, no arbitrary mouse/keyboard control, no system permission prompts. Evidence
+  paths are only read and copied into the app's attachments directory.
+- Nothing is uploaded anywhere; the only outbound requests are model downloads from the
+  URLs in `Resources/model_link.json`.
+
+## Client configuration
+
+```json
+{
+  "mcpServers": {
+    "testlens": {
+      "command": "/Applications/TestLens.app/Contents/MacOS/testlens-mcp"
+    }
+  }
+}
+```
+
+The same JSON can be copied from **Settings › AI 接入 › 复制配置**.
+
+## Known gaps (0.0.2)
+
+- `notifications/progress` and `prompts` are not implemented; poll with
+  `testlens_run_wait` / `testlens_run_get`.
+- `testlens_status` no longer includes a `permissions` object (0.0.2 removed the
+  permission requirement); the older Chinese design doc still shows it in examples.
+
+## Specification links
+
+- MCP 2026-07-28 changelog: <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
+- MCP 2026-07-28 basics: <https://modelcontextprotocol.io/specification/2026-07-28/basic>
+- `server/discover`: <https://modelcontextprotocol.io/specification/2026-07-28/server/discover>
+- Streamable HTTP transport: <https://modelcontextprotocol.io/specification/draft/basic/transports/streamable-http>

@@ -2,7 +2,7 @@
 
 **面向 AI 软件的本机离线视觉验收判定器。** 给 TestLens 一个期望结果加上证据（截图 / 录音 / 录屏），本机 ≤4B 多模态模型逐检查点给出 **通过 / 不通过 / 存疑** 的判定、理由、置信度与书面报告；内置 **MCP 服务器**，任何支持 MCP 的 AI 客户端都能把它当工具调用。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [MCP 操作协议](docs/TestLens-MCP操作协议.md)
+[English](README.md) · [更新记录](CHANGELOG.md) · [MCP 操作协议](docs/TestLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
 ![TestLens 主窗口](docs/截图-0.0.1-主窗口.png)
 
@@ -138,17 +138,26 @@ swift test --disable-sandbox
 - 长视频会抽帧采样（默认最多 6–8 帧）以控制上下文。
 - **未校准**：置信度是模型自报的，目前还没有公开的准确率基准（见「路线图」）。
 
+## 基准评测
+
+`bench/` 里是一套 9 条带人工标注的小型基准（通过 / 不通过 / 存疑各 3 条，证据用 `docs/` 里的真实界面截图）和运行脚本：
+
+```bash
+python3 bench/run_bench.py --model qwen3-vl-4b
+```
+
+每条用例的 runId、判定、理由与耗时写到 `bench/results/`。仓库里已记录 `qwen3-vl-4b` 的首次结果——只能当 sanity 基线，不是经过校准的准确率（用例故意出得简单）。
+
 ## 路线图
 
-- 一套小的带人工标注评测集（通过 / 不通过 / 存疑），给出准确率与误放行率。
+- 更大的标注基准（更难的截图、误放行率、按模型分桶）。
 - 导出 / CI 集成与批量判定。
-- MCP 协议的英文文档。
+- 中文设计文档的英文翻译。
 
 ## 文档
 
-[`docs/`](docs/) 下文档目前均为中文：
-
-- [MCP 操作协议](docs/TestLens-MCP操作协议.md)
+- 索引：[docs/README.md](docs/README.md)
+- [MCP 操作协议](docs/TestLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
 - [模块接口契约](docs/模块接口契约.md)
 - [0.0.1 验证报告](docs/0.0.1-验证报告.md) · [0.0.2 更新说明](docs/0.0.2-更新说明.md)
 - [界面重构方案](docs/TestLens界面重构方案.md) · [界面预览 HTML](docs/界面预览.html)

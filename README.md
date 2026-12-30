@@ -2,7 +2,7 @@
 
 **Local, offline, vision-based acceptance judging for AI-built software.** Give TestLens an expected outcome plus evidence (screenshots, audio, screen recordings) and a ≤4B on-device multimodal model returns per-checkpoint **Pass / Fail / Uncertain** verdicts, reasons, confidence and a written report — with a built-in **MCP server** so any MCP-capable AI agent can call it as a tool.
 
-[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MCP Protocol](docs/TestLens-MCP操作协议.md)
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MCP Protocol (EN)](docs/mcp-protocol.en.md) · [Benchmark](bench/README.md)
 
 ![TestLens main window](docs/截图-0.0.1-主窗口.png)
 
@@ -84,7 +84,7 @@ The bridge starts the app in the background (`open -g`, no focus stealing) if ne
 **Tools:** `testlens_status`, `testlens_judge`, `testlens_run_wait`, `testlens_run_get`, `testlens_run_cancel`, `testlens_history_list`, `testlens_report_get`, `testlens_models_list`, `testlens_models_download`.
 **Resources:** `testlens://status`, `testlens://models`, `testlens://runs`, `testlens://runs/{runId}/report`, `testlens://runs/{runId}/result`.
 
-Full schema, error codes and examples: [docs/TestLens-MCP操作协议.md](docs/TestLens-MCP操作协议.md).
+English reference: [docs/mcp-protocol.en.md](docs/mcp-protocol.en.md). Full Chinese design spec with every schema and example: [docs/TestLens-MCP操作协议.md](docs/TestLens-MCP操作协议.md).
 
 ## Models
 
@@ -138,20 +138,32 @@ evidence (image / audio / video)
 - Very large evidence (long videos) is sampled (≤6–8 frames by default) to stay within context limits.
 - **Not calibrated**: confidence values are self-reported by the model. There is no public accuracy benchmark yet — see [Roadmap](#roadmap).
 
+## Benchmark
+
+`bench/` contains a 9-case labelled mini benchmark (pass / fail / uncertain, built from the
+screenshots in `docs/`) and a runner:
+
+```bash
+python3 bench/run_bench.py --model qwen3-vl-4b
+```
+
+Results (runId, verdict, reason, duration per case) are written to `bench/results/`.
+The first run on `qwen3-vl-4b` is recorded there — treat it as a sanity baseline, not a
+calibrated accuracy claim (the cases are deliberately easy).
+
 ## Roadmap
 
-- A small labelled benchmark (pass / fail / uncertain) reporting accuracy and false-pass rate.
+- A larger labelled benchmark with harder screenshots, false-pass rate and breakdowns per model.
 - Optional export/CI integration and batch runs.
-- English docs for the MCP protocol.
+- English translations of the Chinese design docs.
 
 ## Documentation
 
-Everything in [`docs/`](docs/) is currently in Chinese:
-
-- [MCP protocol](docs/TestLens-MCP操作协议.md)
-- [Module contracts](docs/模块接口契约.md)
-- [Verification report 0.0.1](docs/0.0.1-验证报告.md) · [0.0.2 release notes](docs/0.0.2-更新说明.md)
-- [UI redesign notes](docs/TestLens界面重构方案.md) · [HTML preview](docs/界面预览.html)
+- Index: [docs/README.md](docs/README.md)
+- [MCP protocol (English reference)](docs/mcp-protocol.en.md) · [MCP design spec (ZH)](docs/TestLens-MCP操作协议.md)
+- [Module contracts (ZH)](docs/模块接口契约.md)
+- [Verification report 0.0.1 (ZH)](docs/0.0.1-验证报告.md) · [0.0.2 release notes (ZH)](docs/0.0.2-更新说明.md)
+- [UI redesign notes (ZH)](docs/TestLens界面重构方案.md) · [HTML preview](docs/界面预览.html)
 
 ## Contributing
 
