@@ -20,15 +20,15 @@ enum BridgeError: Error {
     var message: String {
         switch self {
         case .unavailable(let reason):
-            return "TestLens app unavailable: \(reason)"
+            return "VouchLens app unavailable: \(reason)"
         case .connection(let reason):
-            return "TestLens connection failed: \(reason)"
+            return "VouchLens connection failed: \(reason)"
         case .unauthorized:
-            return "TestLens control authentication failed"
+            return "VouchLens control authentication failed"
         case .http(let statusCode, let message):
-            return message.isEmpty ? "TestLens control request failed: HTTP \(statusCode)" : message
+            return message.isEmpty ? "VouchLens control request failed: HTTP \(statusCode)" : message
         case .network(let reason):
-            return "TestLens request failed: \(reason)"
+            return "VouchLens request failed: \(reason)"
         }
     }
 
@@ -139,7 +139,7 @@ final class ControlBridge {
             } else {
                 endpoint = nil
                 if !hasLoggedMissingControlFile {
-                    testLensLog("尚未找到有效的 control.json，将继续等待")
+                    vouchLensLog("尚未找到有效的 control.json，将继续等待")
                     hasLoggedMissingControlFile = true
                 }
                 lastReason = "control.json 不可用"
@@ -148,7 +148,7 @@ final class ControlBridge {
             if let endpoint {
                 do {
                     try performHealthCheck(endpoint)
-                    testLensLog("已连接 TestLens 控制服务")
+                    vouchLensLog("已连接 VouchLens 控制服务")
                     return
                 } catch {
                     lastReason = error.localizedDescription
@@ -164,7 +164,7 @@ final class ControlBridge {
 
             let remaining = deadline.timeIntervalSinceNow
             if remaining <= 0 {
-                testLensLog("等待 TestLens 控制服务超时：\(lastReason)")
+                vouchLensLog("等待 VouchLens 控制服务超时：\(lastReason)")
                 throw BridgeError.unavailable(lastReason)
             }
 
@@ -185,29 +185,29 @@ final class ControlBridge {
             if let filePort = file.port, (1...65535).contains(filePort) {
                 port = filePort
             } else {
-                port = TestLensInfo.controlPort
+                port = VouchLensInfo.controlPort
             }
 
             guard let token = file.token?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !token.isEmpty else {
-                testLensLog("control.json 缺少有效的 token")
+                vouchLensLog("control.json 缺少有效的 token")
                 return nil
             }
 
             return ControlEndpoint(port: port, token: token)
         } catch {
-            testLensLog("control.json 解析失败")
+            vouchLensLog("control.json 解析失败")
             return nil
         }
     }
 
     private func launchAppIfNeeded() -> String? {
         guard let appPath else {
-            return "未配置 TestLens.app 路径"
+            return "未配置 VouchLens.app 路径"
         }
 
         guard FileManager.default.fileExists(atPath: appPath.path) else {
-            return "TestLens.app 不存在：\(appPath.path)"
+            return "VouchLens.app 不存在：\(appPath.path)"
         }
 
         let process = Process()
@@ -218,14 +218,14 @@ final class ControlBridge {
             try process.run()
             process.waitUntilExit()
         } catch {
-            return "无法后台启动 TestLens.app：\(error.localizedDescription)"
+            return "无法后台启动 VouchLens.app：\(error.localizedDescription)"
         }
 
         if process.terminationStatus != 0 {
-            return "后台启动 TestLens.app 失败，退出码 \(process.terminationStatus)"
+            return "后台启动 VouchLens.app 失败，退出码 \(process.terminationStatus)"
         }
 
-        testLensLog("已请求后台启动 TestLens.app，不激活前台")
+        vouchLensLog("已请求后台启动 VouchLens.app，不激活前台")
         return nil
     }
 
@@ -285,7 +285,7 @@ final class ControlBridge {
         default:
             throw BridgeError.http(
                 statusCode: httpResponse.statusCode,
-                message: "TestLens control request failed: HTTP \(httpResponse.statusCode)"
+                message: "VouchLens control request failed: HTTP \(httpResponse.statusCode)"
             )
         }
     }
@@ -351,7 +351,7 @@ enum AppPathResolver {
             return URL(fileURLWithPath: AppPaths.expand(path))
         }
 
-        if let path = normalized(environment["TESTLENS_APP_PATH"]) {
+        if let path = normalized(environment["VOUCHLENS_APP_PATH"]) {
             return URL(fileURLWithPath: AppPaths.expand(path))
         }
 
@@ -360,8 +360,8 @@ enum AppPathResolver {
         }
 
         let homeApplications = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Applications/TestLens.app", isDirectory: true)
-        let systemApplications = URL(fileURLWithPath: "/Applications/TestLens.app", isDirectory: true)
+            .appendingPathComponent("Applications/VouchLens.app", isDirectory: true)
+        let systemApplications = URL(fileURLWithPath: "/Applications/VouchLens.app", isDirectory: true)
         let candidates = [homeApplications, systemApplications]
 
         return candidates.first {
@@ -370,10 +370,10 @@ enum AppPathResolver {
     }
 
     static func testEndpoint(from environment: [String: String]) -> ControlEndpoint? {
-        guard let portText = normalized(environment["TESTLENS_CONTROL_PORT"]),
+        guard let portText = normalized(environment["VOUCHLENS_CONTROL_PORT"]),
               let port = Int(portText),
               (1...65535).contains(port),
-              let token = normalized(environment["TESTLENS_CONTROL_TOKEN"]) else {
+              let token = normalized(environment["VOUCHLENS_CONTROL_TOKEN"]) else {
             return nil
         }
 
@@ -411,7 +411,7 @@ enum AppPathResolver {
 }
 
 /// 仅向 stderr 写运行日志；不得写入 token、请求体或响应体。
-func testLensLog(_ message: String) {
-    let line = "testlens-mcp: \(message)\n"
+func vouchLensLog(_ message: String) {
+    let line = "vouchlens-mcp: \(message)\n"
     FileHandle.standardError.write(Data(line.utf8))
 }

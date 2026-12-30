@@ -95,7 +95,7 @@ public struct BenchView: View {
             TextField("给这次判定起个名字", text: $state.draft.title)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
-                .testLensField()
+                .vouchLensField()
                 .disabled(state.isRunning)
         }
     }
@@ -107,7 +107,7 @@ public struct BenchView: View {
                 .font(.system(size: 13))
                 .frame(height: 96)
                 .scrollContentBackground(.hidden)
-                .testLensField(invalid: expectationAttempted && expectationIsEmpty)
+                .vouchLensField(invalid: expectationAttempted && expectationIsEmpty)
                 .disabled(state.isRunning)
                 .onChange(of: state.draft.expectation) { _, newValue in
                     if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -124,7 +124,7 @@ public struct BenchView: View {
                 .font(.system(size: 13))
                 .frame(height: 64)
                 .scrollContentBackground(.hidden)
-                .testLensField()
+                .vouchLensField()
                 .disabled(state.isRunning)
         }
     }

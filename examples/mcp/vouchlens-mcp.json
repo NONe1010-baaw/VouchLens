@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "vouchlens": {
+      "command": "/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp"
+    }
+  }
+}

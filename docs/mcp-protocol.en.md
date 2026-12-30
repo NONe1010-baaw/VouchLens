@@ -1,19 +1,19 @@
-# TestLens MCP Protocol (English reference)
+# VouchLens MCP Protocol (English reference)
 
-TestLens exposes a **Model Context Protocol (MCP)** server so AI agents can ask the local
-judge for a verdict on evidence they collected. TestLens never operates the software
+VouchLens exposes a **Model Context Protocol (MCP)** server so AI agents can ask the local
+judge for a verdict on evidence they collected. VouchLens never operates the software
 under test itself — the agent drives the app and produces screenshots / audio / video,
-and TestLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report.
+and VouchLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report.
 
 > The complete Chinese design document with every JSON schema and example lives in
-> [`TestLens-MCP操作协议.md`](TestLens-MCP操作协议.md). This page is a practical English
-> summary of what version 0.0.2 implements.
+> [`VouchLens-MCP操作协议.md`](VouchLens-MCP操作协议.md). This page is a practical English
+> summary of what version 0.0.3 implements.
 
 ## Transports
 
 | Entry point | How |
 | --- | --- |
-| **stdio bridge** (recommended) | `TestLens.app/Contents/MacOS/testlens-mcp` — one JSON-RPC message per line. Reads the control token from `~/Library/Application Support/TestLens/control.json`; starts the app in the background with `open -g` if it is not running and waits for the local port. |
+| **stdio bridge** (recommended) | `VouchLens.app/Contents/MacOS/vouchlens-mcp` — one JSON-RPC message per line. Reads the control token from `~/Library/Application Support/VouchLens/control.json`; starts the app in the background with `open -g` if it is not running and waits for the local port. |
 | **Streamable HTTP** | `POST http://127.0.0.1:11436/mcp` with `Authorization: Bearer <token>` from `control.json`. Loopback only. |
 
 Both entries forward to the single app process (`RunCoordinator`), so runs started over
@@ -31,15 +31,15 @@ Unsupported versions return `-32022`.
 
 | Tool | Purpose |
 | --- | --- |
-| `testlens_status` | Engine state, active run, model availability, MCP status. Read-only. |
-| `testlens_judge` | Submit `expectation` (required), `title`, `steps`, optional `checkpoints[]`, `evidence[{path, note}]`, `model`, `wait_seconds` (0–50, default 20). Returns `JudgementResult`; if not finished, returns `runId` + `next` hint. |
-| `testlens_run_wait` | Wait for a run (`runId`, `wait_seconds` 0–55, default 30). |
-| `testlens_run_get` | Fetch a run immediately (`runId`, `include_raw`). Works for UI-started runs too. |
-| `testlens_run_cancel` | Cancel a queued/running run. Same path as the UI's cancel button. |
-| `testlens_history_list` | Paginated history (`limit`, `offset`, `verdict`, `model`, `source`, `since`). |
-| `testlens_report_get` | Full report (`format=markdown` default, or `json`). |
-| `testlens_models_list` | Model readiness, file sizes, capabilities, licences, download progress. |
-| `testlens_models_download` | Download a model by `modelId` using `Resources/model_link.json` (resume, size + SHA-256 check, source fallback). |
+| `vouchlens_status` | Engine state, active run, model availability, MCP status. Read-only. |
+| `vouchlens_judge` | Submit `expectation` (required), `title`, `steps`, optional `checkpoints[]`, `evidence[{path, note}]`, `model`, `wait_seconds` (0–50, default 20). Returns `JudgementResult`; if not finished, returns `runId` + `next` hint. |
+| `vouchlens_run_wait` | Wait for a run (`runId`, `wait_seconds` 0–55, default 30). |
+| `vouchlens_run_get` | Fetch a run immediately (`runId`, `include_raw`). Works for UI-started runs too. |
+| `vouchlens_run_cancel` | Cancel a queued/running run. Same path as the UI's cancel button. |
+| `vouchlens_history_list` | Paginated history (`limit`, `offset`, `verdict`, `model`, `source`, `since`). |
+| `vouchlens_report_get` | Full report (`format=markdown` default, or `json`). |
+| `vouchlens_models_list` | Model readiness, file sizes, capabilities, licences, download progress. |
+| `vouchlens_models_download` | Download a model by `modelId` using `Resources/model_link.json` (resume, size + SHA-256 check, source fallback). |
 
 Tool results contain `content: [{type: "text", text}]` for the model and a
 `structuredContent` JSON object for programs. Tool-level failures use
@@ -66,12 +66,12 @@ Tool results contain `content: [{type: "text", text}]` for the model and a
 
 Overall verdict: any checkpoint `fail` → `fail`; all `pass` → `pass`; otherwise
 `uncertain`. While a run is still going, `verdict` is `null` and a `next` field points
-to `testlens_run_wait`.
+to `vouchlens_run_wait`.
 
 ## Resources (read-only)
 
-`testlens://status`, `testlens://models`, `testlens://runs`,
-`testlens://runs/{runId}/report`, `testlens://runs/{runId}/result`.
+`vouchlens://status`, `vouchlens://models`, `vouchlens://runs`,
+`vouchlens://runs/{runId}/report`, `vouchlens://runs/{runId}/result`.
 
 ## Tool error codes
 
@@ -91,7 +91,7 @@ unsupported protocol version.
   queued.
 - No MCP sessions: state is passed explicitly with `runId` / `modelId`.
 - One model download at a time; downloads do not block judging.
-- Runs persist in `~/Library/Application Support/TestLens/db.sqlite`; a run interrupted by
+- Runs persist in `~/Library/Application Support/VouchLens/db.sqlite`; a run interrupted by
   app termination is marked `failed` (`app_terminated`).
 
 ## Security boundaries
@@ -108,8 +108,8 @@ unsupported protocol version.
 ```json
 {
   "mcpServers": {
-    "testlens": {
-      "command": "/Applications/TestLens.app/Contents/MacOS/testlens-mcp"
+    "vouchlens": {
+      "command": "/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp"
     }
   }
 }
@@ -117,11 +117,11 @@ unsupported protocol version.
 
 The same JSON can be copied from **Settings › AI 接入 › 复制配置**.
 
-## Known gaps (0.0.2)
+## Known gaps (0.0.3)
 
 - `notifications/progress` and `prompts` are not implemented; poll with
-  `testlens_run_wait` / `testlens_run_get`.
-- `testlens_status` no longer includes a `permissions` object (0.0.2 removed the
+  `vouchlens_run_wait` / `vouchlens_run_get`.
+- `vouchlens_status` no longer includes a `permissions` object (0.0.2 removed the
   permission requirement); the older Chinese design doc still shows it in examples.
 
 ## Specification links

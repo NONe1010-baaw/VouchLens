@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="VouchLens — local, offline acceptance judging for AI-built software">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="0.55" stop-color="#101a33"/>
+      <stop offset="1" stop-color="#0c1f2e"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#5eead4" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
+
+  <!-- soft grid -->
+  <g stroke="#ffffff" stroke-opacity="0.035" stroke-width="1">
+    <path d="M0 80 H1280 M0 160 H1280 M0 240 H1280"/>
+    <path d="M160 0 V320 M320 0 V320 M480 0 V320 M640 0 V320 M800 0 V320 M960 0 V320 M1120 0 V320"/>
+  </g>
+
+  <!-- lens mark -->
+  <g transform="translate(96 160)">
+    <circle r="62" fill="none" stroke="url(#ring)" stroke-width="7" filter="url(#glow)"/>
+    <circle r="44" fill="#0f2033" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+    <path d="M-20 0 L-6 15 L22 -16" fill="none" stroke="#5eead4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 40 L74 76" stroke="url(#ring)" stroke-width="9" stroke-linecap="round"/>
+  </g>
+
+  <text x="224" y="132" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="78" font-weight="700" letter-spacing="-1">VouchLens</text>
+  <text x="228" y="176" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="25">Local, offline acceptance judging for AI-built software</text>
+
+  <!-- pipeline chips -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600">
+    <rect x="228" y="206" width="214" height="50" rx="25" fill="#13233b" stroke="#334155"/>
+    <text x="335" y="238" text-anchor="middle" fill="#e2e8f0">screenshot · audio · video</text>
+
+    <path d="M452 231 H492" stroke="url(#beam)" stroke-width="3"/>
+
+    <rect x="502" y="206" width="286" height="50" rx="25" fill="#13233b" stroke="#334155"/>
+    <text x="645" y="238" text-anchor="middle" fill="#e2e8f0">on-device ≤4B VLM · no cloud</text>
+
+    <path d="M798 231 H838" stroke="url(#beam)" stroke-width="3"/>
+
+    <rect x="848" y="206" width="318" height="50" rx="25" fill="#0e2a2a" stroke="#2dd4bf" stroke-opacity="0.55"/>
+    <text x="1007" y="238" text-anchor="middle" fill="#99f6e4">Pass / Fail / Uncertain + report</text>
+  </g>
+
+  <text x="228" y="292" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="18">macOS 14+ · Apple Silicon · MCP server for AI agents · zero third-party dependencies</text>
+</svg>

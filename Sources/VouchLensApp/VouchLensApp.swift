@@ -23,13 +23,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct TestLensApp: App {
+struct VouchLensApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var state = AppState()
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        WindowGroup("TestLens", id: "main") {
+        WindowGroup("VouchLens", id: "main") {
             ContentView()
                 .environmentObject(state)
                 .frame(minWidth: 1060, minHeight: 680)
@@ -46,7 +46,7 @@ struct TestLensApp: App {
             }
         }
 
-        Window("TestLens 设置", id: "settings") {
+        Window("VouchLens 设置", id: "settings") {
             SettingsWindow()
                 .environmentObject(state)
         }

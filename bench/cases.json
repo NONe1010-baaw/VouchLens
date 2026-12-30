@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "Labelled mini benchmark for TestLens. Each case pairs one real TestLens UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
+  "description": "Labelled mini benchmark for VouchLens. Each case pairs one real VouchLens UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
   "cases": [
     {
       "id": "main-01",

@@ -1,8 +1,8 @@
 # Security Policy
 
-TestLens is a local-first tool:
+VouchLens is a local-first tool:
 
-- It listens only on `127.0.0.1` (control server, default port 11436) and protects it with a random per-launch bearer token stored in `~/Library/Application Support/TestLens/control.json` (mode 0600).
+- It listens only on `127.0.0.1` (control server, default port 11436) and protects it with a random per-launch bearer token stored in `~/Library/Application Support/VouchLens/control.json` (mode 0600).
 - It does not collect telemetry or send evidence anywhere. The only network requests are model downloads from the URLs listed in `Resources/model_link.json`, and each file is verified against its expected byte size and SHA-256 before use.
 - It does not request microphone, screen-recording or accessibility permissions.
 

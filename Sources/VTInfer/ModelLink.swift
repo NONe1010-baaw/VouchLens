@@ -51,7 +51,7 @@ public enum ModelLinkStore {
     public static func locate(in bundle: Bundle = .main) -> URL? {
         let fm = FileManager.default
         var candidates: [URL] = []
-        if let env = ProcessInfo.processInfo.environment["TESTLENS_MODEL_LINK"], !env.isEmpty {
+        if let env = ProcessInfo.processInfo.environment["VOUCHLENS_MODEL_LINK"], !env.isEmpty {
             candidates.append(URL(fileURLWithPath: env))
         }
         if let u = bundle.url(forResource: "model_link", withExtension: "json") { candidates.append(u) }

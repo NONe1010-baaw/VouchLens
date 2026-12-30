@@ -3,15 +3,15 @@ import Foundation
 /// MCP 工具定义（9 个，固定顺序）。纯 Foundation，供 App 内服务器与 stdio 桥共用。
 public enum ToolCatalog {
     public static let toolNames: [String] = [
-        "testlens_status",
-        "testlens_judge",
-        "testlens_run_wait",
-        "testlens_run_get",
-        "testlens_run_cancel",
-        "testlens_history_list",
-        "testlens_report_get",
-        "testlens_models_list",
-        "testlens_models_download"
+        "vouchlens_status",
+        "vouchlens_judge",
+        "vouchlens_run_wait",
+        "vouchlens_run_get",
+        "vouchlens_run_cancel",
+        "vouchlens_history_list",
+        "vouchlens_report_get",
+        "vouchlens_models_list",
+        "vouchlens_models_download"
     ]
 
     private static let judgementProps = """
@@ -50,9 +50,9 @@ public enum ToolCatalog {
 
     public static let tools: [[String: Any]] = [
         make(
-            name: "testlens_status",
-            title: "TestLens 状态",
-            description: "查看 TestLens 当前状态：引擎是否就绪、各模型是否已下载、权限状态、正在运行的判定。只读、无副作用、不弹窗；调用其它工具前建议先调它确认可用模型与忙碌状态。",
+            name: "vouchlens_status",
+            title: "VouchLens 状态",
+            description: "查看 VouchLens 当前状态：引擎是否就绪、各模型是否已下载、权限状态、正在运行的判定。只读、无副作用、不弹窗；调用其它工具前建议先调它确认可用模型与忙碌状态。",
             inputSchema: """
             {"type":"object","properties":{}}
             """,
@@ -69,18 +69,18 @@ public enum ToolCatalog {
               "mcp":{"type":"object","properties":{"httpPort":{"type":"integer"},"stdio":{"type":"string"}}}
             }}
             """,
-            annotations: ["title": "TestLens 状态", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
+            annotations: ["title": "VouchLens 状态", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_judge",
+            name: "vouchlens_judge",
             title: "发起判定",
-            description: "对一次软件测试做多模态判定：按期望结果逐检查点给出 通过/不通过/存疑，并给出理由与证据。传入期望结果与证据文件绝对路径（图片/音频/视频），用本机 ≤4B 模型判定。默认同步等 20 秒；排队或未完成会返回 runId，用 testlens_run_wait 继续等。",
+            description: "对一次软件测试做多模态判定：按期望结果逐检查点给出 通过/不通过/存疑，并给出理由与证据。传入期望结果与证据文件绝对路径（图片/音频/视频），用本机 ≤4B 模型判定。默认同步等 20 秒；排队或未完成会返回 runId，用 vouchlens_run_wait 继续等。",
             inputSchema: """
             {"type":"object","required":["expectation"],"additionalProperties":false,"properties":{
               "title":{"type":"string","maxLength":120,"description":"这次判定的名字（可选）"},
               "expectation":{"type":"string","minLength":1,"maxLength":4000,"description":"期望结果（判定依据，必填）。可写多条（编号或分行），会自动拆成检查点"},
               "steps":{"type":"string","maxLength":4000,"description":"操作步骤或补充上下文（可选）"},
-              "checkpoints":{"type":"array","maxItems":12,"items":{"type":"string"},"description":"可选：自己列检查点；不传则由 TestLens 从期望结果拆"},
+              "checkpoints":{"type":"array","maxItems":12,"items":{"type":"string"},"description":"可选：自己列检查点；不传则由 VouchLens 从期望结果拆"},
               "evidence":\(evidenceInput),
               "model":{"type":"string","enum":\(modelEnum),"description":"不传用设置里的默认模型。看图/截图优先 qwen3-vl-4b（视觉最准）；音频、带声音的录屏优先 lfm3-omni-2b；小字、截断这类界面细节先用 ffmpeg 裁剪该区域放大再当证据"},
               "wait_seconds":{"type":"number","minimum":0,"maximum":50,"default":20,"description":"最多同步等多少秒；超时返回 running 和 next 提示"}
@@ -90,9 +90,9 @@ public enum ToolCatalog {
             annotations: ["title": "发起判定", "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false]
         ),
         make(
-            name: "testlens_run_wait",
+            name: "vouchlens_run_wait",
             title: "等待判定",
-            description: "阻塞等待某个 runId 的判定完成或超时（最多 55 秒，默认 30）。返回与 testlens_judge 完成时相同的 JudgementResult；未完成时再调一次继续等。",
+            description: "阻塞等待某个 runId 的判定完成或超时（最多 55 秒，默认 30）。返回与 vouchlens_judge 完成时相同的 JudgementResult；未完成时再调一次继续等。",
             inputSchema: """
             {"type":"object","required":["runId"],"additionalProperties":false,"properties":{
               "runId":{"type":"string"},
@@ -103,7 +103,7 @@ public enum ToolCatalog {
             annotations: ["title": "等待判定", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_run_get",
+            name: "vouchlens_run_get",
             title: "查看判定",
             description: "按 runId 立即查看一次判定（排队中/运行中/已完成/失败/已取消均可，也可查历史里界面手动跑的）。include_raw=true 时每个检查点附带模型原始输出。",
             inputSchema: """
@@ -116,7 +116,7 @@ public enum ToolCatalog {
             annotations: ["title": "查看判定", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_run_cancel",
+            name: "vouchlens_run_cancel",
             title: "取消判定",
             description: "取消一个排队中或运行中的判定（与界面「取消」同一套：断开请求，必要时停引擎）。已完成/失败/已取消的返回 not_running，不会改动。",
             inputSchema: """
@@ -128,7 +128,7 @@ public enum ToolCatalog {
             annotations: ["title": "取消判定", "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_history_list",
+            name: "vouchlens_history_list",
             title: "判定记录列表",
             description: "分页列出历史判定记录（新的在前）。可按 verdict、model、source、since 过滤。",
             inputSchema: """
@@ -155,7 +155,7 @@ public enum ToolCatalog {
             annotations: ["title": "判定记录列表", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_report_get",
+            name: "vouchlens_report_get",
             title: "获取报告",
             description: "获取某次判定的完整报告。format=markdown（默认）返回 report.md 原文；format=json 返回完整结构化判定结果（含原始输出）。",
             inputSchema: """
@@ -172,7 +172,7 @@ public enum ToolCatalog {
             annotations: ["title": "获取报告", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_models_list",
+            name: "vouchlens_models_list",
             title: "模型列表",
             description: "列出本机判定模型：是否已下载/就绪、文件字节数、能力（text/image/audio/video）、许可、仓库、下载进度。",
             inputSchema: """
@@ -195,12 +195,12 @@ public enum ToolCatalog {
             annotations: ["title": "模型列表", "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]
         ),
         make(
-            name: "testlens_models_download",
+            name: "vouchlens_models_download",
             title: "下载模型",
-            description: "按 Resources/model_link.json 里的链接下载指定模型（断点续传，完成后校验字节数 + SHA-256，失败自动换下一个源）。已就绪直接返回 ready；正在下返回同一进度；别的模型正在下返回 download_in_progress。进度可用 testlens_models_list 轮询。",
+            description: "按 Resources/model_link.json 里的链接下载指定模型（断点续传，完成后校验字节数 + SHA-256，失败自动换下一个源）。已就绪直接返回 ready；正在下返回同一进度；别的模型正在下返回 download_in_progress。进度可用 vouchlens_models_list 轮询。",
             inputSchema: """
             {"type":"object","required":["modelId"],"additionalProperties":false,"properties":{
-              "modelId":{"type":"string","description":"如 qwen3-vl-4b / lfm3-omni-2b（见 testlens_models_list）"}
+              "modelId":{"type":"string","description":"如 qwen3-vl-4b / lfm3-omni-2b（见 vouchlens_models_list）"}
             }}
             """,
             outputSchema: """

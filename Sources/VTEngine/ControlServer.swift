@@ -33,22 +33,22 @@ public struct HTTPResponse {
 public final class ControlServer: @unchecked Sendable {
     public static let shared = ControlServer()
 
-    private let queue = DispatchQueue(label: "com.testlens.control-server", qos: .userInitiated, attributes: .concurrent)
+    private let queue = DispatchQueue(label: "com.vouchlens.control-server", qos: .userInitiated, attributes: .concurrent)
     private var listener: NWListener?
     private var handler: ((HTTPRequest) -> HTTPResponse)?
     private var token: String = ""
     public private(set) var isRunning = false
-    public private(set) var port: Int = TestLensInfo.controlPort
+    public private(set) var port: Int = VouchLensInfo.controlPort
     public private(set) var lastError: String?
 
     public init() {}
 
     public var currentToken: String { token }
 
-    public func start(port: Int = TestLensInfo.controlPort, handler: @escaping (HTTPRequest) -> HTTPResponse) throws {
+    public func start(port: Int = VouchLensInfo.controlPort, handler: @escaping (HTTPRequest) -> HTTPResponse) throws {
         stop(removeControlFile: false)
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
-            throw NSError(domain: "TestLens.ControlServer", code: 1, userInfo: [NSLocalizedDescriptionKey: "无效端口 \(port)"])
+            throw NSError(domain: "VouchLens.ControlServer", code: 1, userInfo: [NSLocalizedDescriptionKey: "无效端口 \(port)"])
         }
         let params = NWParameters.tcp
         params.allowLocalEndpointReuse = true
@@ -95,7 +95,7 @@ public final class ControlServer: @unchecked Sendable {
             "port": port,
             "token": token,
             "pid": ProcessInfo.processInfo.processIdentifier,
-            "version": TestLensInfo.version,
+            "version": VouchLensInfo.version,
             "scheme": "http"
         ]
         let data = try JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])

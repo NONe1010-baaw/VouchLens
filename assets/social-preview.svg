@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="0.55" stop-color="#101a33"/>
+      <stop offset="1" stop-color="#0c1f2e"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-opacity="0.035" stroke-width="1">
+    <path d="M0 128 H1280 M0 256 H1280 M0 384 H1280 M0 512 H1280"/>
+    <path d="M128 0 V640 M256 0 V640 M384 0 V640 M512 0 V640 M640 0 V640 M768 0 V640 M896 0 V640 M1024 0 V640 M1152 0 V640"/>
+  </g>
+
+  <g transform="translate(112 128) scale(1.05)">
+    <circle r="62" fill="none" stroke="url(#ring)" stroke-width="7" filter="url(#glow)"/>
+    <circle r="44" fill="#0f2033" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+    <path d="M-20 0 L-6 15 L22 -16" fill="none" stroke="#5eead4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 40 L74 76" stroke="url(#ring)" stroke-width="9" stroke-linecap="round"/>
+  </g>
+
+  <text x="230" y="146" fill="#f8fafc" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="88" font-weight="700" letter-spacing="-1.5">VouchLens</text>
+  <text x="234" y="204" fill="#cbd5e1" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="31">Local, offline acceptance judging for AI-built software</text>
+
+  <g font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="600">
+    <rect x="234" y="252" width="160" height="52" rx="26" fill="#0e2a2a" stroke="#2dd4bf" stroke-opacity="0.6"/>
+    <text x="314" y="286" text-anchor="middle" fill="#99f6e4">Pass</text>
+    <rect x="410" y="252" width="160" height="52" rx="26" fill="#2a1215" stroke="#fb7185" stroke-opacity="0.6"/>
+    <text x="490" y="286" text-anchor="middle" fill="#fda4af">Fail</text>
+    <rect x="586" y="252" width="184" height="52" rx="26" fill="#2a2210" stroke="#fbbf24" stroke-opacity="0.6"/>
+    <text x="678" y="286" text-anchor="middle" fill="#fde68a">Uncertain</text>
+  </g>
+
+  <g font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="25" fill="#94a3b8">
+    <text x="234" y="370">Screenshots, audio and screen recordings in —</text>
+    <text x="234" y="410">per-checkpoint verdicts, reasons and a written report out.</text>
+    <text x="234" y="450">On-device ≤4B vision-language models, no API keys, no telemetry.</text>
+  </g>
+
+  <rect x="234" y="500" width="812" height="60" rx="14" fill="#0f1c30" stroke="#334155"/>
+  <text x="640" y="538" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="21">macOS 14+ · Apple Silicon · MCP server for AI agents · zero third-party dependencies</text>
+</svg>

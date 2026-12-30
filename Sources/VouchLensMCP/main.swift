@@ -23,20 +23,20 @@ enum JSONRPCIDExtractor {
 }
 
 func printVersion() {
-    print("testlens-mcp \(TestLensInfo.version)")
+    print("vouchlens-mcp \(VouchLensInfo.version)")
 }
 
 func printHelp() {
     print("""
-    testlens-mcp \(TestLensInfo.version)
+    vouchlens-mcp \(VouchLensInfo.version)
 
     用法：
-      testlens-mcp [--app <TestLens.app 路径>]
+      vouchlens-mcp [--app <VouchLens.app 路径>]
 
     环境变量：
-      TESTLENS_APP_PATH        指定 TestLens.app 路径
-      TESTLENS_CONTROL_PORT    指定测试环境控制端口
-      TESTLENS_CONTROL_TOKEN   指定测试环境控制令牌
+      VOUCHLENS_APP_PATH        指定 VouchLens.app 路径
+      VOUCHLENS_CONTROL_PORT    指定测试环境控制端口
+      VOUCHLENS_CONTROL_TOKEN   指定测试环境控制令牌
     """)
 }
 
@@ -56,7 +56,7 @@ func parseArguments(_ arguments: [String]) throws -> String? {
             exit(0)
         case "--app":
             guard index + 1 < arguments.count else {
-                testLensLog("--app 后缺少路径")
+                vouchLensLog("--app 后缺少路径")
                 exit(2)
             }
             appPath = arguments[index + 1]
@@ -65,7 +65,7 @@ func parseArguments(_ arguments: [String]) throws -> String? {
             appPath = String(value.dropFirst("--app=".count))
             index += 1
         default:
-            testLensLog("不支持的参数：\(argument)")
+            vouchLensLog("不支持的参数：\(argument)")
             exit(2)
         }
     }
@@ -127,7 +127,7 @@ func handleMessage(_ body: Data, bridge: ControlBridge) {
         guard case .value(let id) = requestID else {
             return
         }
-        writeJSONRPCError(id: id, message: "TestLens request failed: \(error.localizedDescription)")
+        writeJSONRPCError(id: id, message: "VouchLens request failed: \(error.localizedDescription)")
     }
 }
 
@@ -144,7 +144,7 @@ while true {
     do {
         message = try reader.nextMessage()
     } catch {
-        testLensLog("读取标准输入帧失败：\(error.localizedDescription)")
+        vouchLensLog("读取标准输入帧失败：\(error.localizedDescription)")
         exit(1)
     }
 

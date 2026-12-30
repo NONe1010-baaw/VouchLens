@@ -4,7 +4,7 @@ import VTInfer
 
 public extension Notification.Name {
     /// 判定任务状态变化（入队 / 进度 / 完成 / 取消），在主线程发出
-    static let testLensRunsChanged = Notification.Name("TestLens.runsChanged")
+    static let vouchLensRunsChanged = Notification.Name("VouchLens.runsChanged")
 }
 
 /// 判定任务调度器：并发 1、FIFO 队列最多 4、可等待、可取消。UI 与 MCP 共用同一个队列。
@@ -173,7 +173,7 @@ public actor RunCoordinator {
 
     private func notifyChanged() {
         DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .testLensRunsChanged, object: nil)
+            NotificationCenter.default.post(name: .vouchLensRunsChanged, object: nil)
         }
     }
 

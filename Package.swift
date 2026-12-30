@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "TestLens",
+    name: "VouchLens",
     platforms: [.macOS("14.0")],
     products: [
-        .executable(name: "TestLensApp", targets: ["TestLensApp"]),
-        .executable(name: "testlens", targets: ["TestLensCLI"]),
-        .executable(name: "testlens-mcp", targets: ["TestLensMCP"]),
+        .executable(name: "VouchLensApp", targets: ["VouchLensApp"]),
+        .executable(name: "vouchlens", targets: ["VouchLensCLI"]),
+        .executable(name: "vouchlens-mcp", targets: ["VouchLensMCP"]),
         .library(name: "VTEngine", targets: ["VTEngine"])
     ],
     targets: [
@@ -41,17 +41,17 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
-            name: "TestLensApp",
+            name: "VouchLensApp",
             dependencies: ["VTUI", "VTCore", "VTMedia", "VTInfer", "VTEngine"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
-            name: "TestLensCLI",
+            name: "VouchLensCLI",
             dependencies: ["VTCore", "VTMedia", "VTInfer", "VTEngine"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
-            name: "TestLensMCP",
+            name: "VouchLensMCP",
             dependencies: ["VTCore", "VTMCP"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

@@ -46,7 +46,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
     // MARK: - 协议入口
 
     public func dispatcher() -> MCPDispatcher {
-        MCPDispatcher(executor: self, serverName: TestLensInfo.mcpServerName, serverVersion: TestLensInfo.version)
+        MCPDispatcher(executor: self, serverName: VouchLensInfo.mcpServerName, serverVersion: VouchLensInfo.version)
     }
 
     public func handleRPC(_ body: Data, requireModern: Bool) -> Data? {
@@ -63,8 +63,8 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         if method == "GET" && path == "/health" {
             return .json([
                 "ok": true,
-                "app": TestLensInfo.appName,
-                "version": TestLensInfo.version,
+                "app": VouchLensInfo.appName,
+                "version": VouchLensInfo.version,
                 "pid": Int(ProcessInfo.processInfo.processIdentifier),
                 "mcp": true
             ])
@@ -125,15 +125,15 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
 
     public func callTool(name: String, arguments: [String: Any], clientInfo: [String: Any]?) -> MCPToolOutput {
         switch name {
-        case "testlens_status": return toolStatus()
-        case "testlens_judge": return toolJudge(arguments, clientInfo: clientInfo)
-        case "testlens_run_wait": return toolRunWait(arguments)
-        case "testlens_run_get": return toolRunGet(arguments)
-        case "testlens_run_cancel": return toolRunCancel(arguments)
-        case "testlens_history_list": return toolHistoryList(arguments)
-        case "testlens_report_get": return toolReportGet(arguments)
-        case "testlens_models_list": return toolModelsList()
-        case "testlens_models_download": return toolModelsDownload(arguments)
+        case "vouchlens_status": return toolStatus()
+        case "vouchlens_judge": return toolJudge(arguments, clientInfo: clientInfo)
+        case "vouchlens_run_wait": return toolRunWait(arguments)
+        case "vouchlens_run_get": return toolRunGet(arguments)
+        case "vouchlens_run_cancel": return toolRunCancel(arguments)
+        case "vouchlens_history_list": return toolHistoryList(arguments)
+        case "vouchlens_report_get": return toolReportGet(arguments)
+        case "vouchlens_models_list": return toolModelsList()
+        case "vouchlens_models_download": return toolModelsDownload(arguments)
         default:
             return errorOutput("invalid_argument", "未知工具：\(name)")
         }
@@ -144,21 +144,21 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
     public func resources() -> [[String: Any]] {
         [
             [
-                "uri": "testlens://status",
+                "uri": "vouchlens://status",
                 "name": "当前状态",
-                "description": "TestLens 当前状态 JSON（同 testlens_status 的 structuredContent）",
+                "description": "VouchLens 当前状态 JSON（同 vouchlens_status 的 structuredContent）",
                 "mimeType": "application/json"
             ],
             [
-                "uri": "testlens://models",
+                "uri": "vouchlens://models",
                 "name": "模型列表",
-                "description": "本机模型与下载进度 JSON（同 testlens_models_list 的 structuredContent）",
+                "description": "本机模型与下载进度 JSON（同 vouchlens_models_list 的 structuredContent）",
                 "mimeType": "application/json"
             ],
             [
-                "uri": "testlens://runs",
+                "uri": "vouchlens://runs",
                 "name": "最近判定记录",
-                "description": "最近 50 条判定记录 JSON（同 testlens_history_list limit=50）",
+                "description": "最近 50 条判定记录 JSON（同 vouchlens_history_list limit=50）",
                 "mimeType": "application/json"
             ]
         ]
@@ -166,20 +166,20 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
 
     public func readResource(uri: String) -> [String: Any]? {
         switch uri {
-        case "testlens://status":
+        case "vouchlens://status":
             let out = toolStatus()
             return ["uri": uri, "mimeType": "application/json", "text": Self.jsonText(out.structured)]
-        case "testlens://models":
+        case "vouchlens://models":
             let out = toolModelsList()
             return ["uri": uri, "mimeType": "application/json", "text": Self.jsonText(out.structured)]
-        case "testlens://runs":
+        case "vouchlens://runs":
             let out = toolHistoryList(["limit": 50, "offset": 0])
             return ["uri": uri, "mimeType": "application/json", "text": Self.jsonText(out.structured)]
         default:
             break
         }
 
-        let prefix = "testlens://runs/"
+        let prefix = "vouchlens://runs/"
         guard uri.hasPrefix(prefix) else { return nil }
         let rest = String(uri.dropFirst(prefix.count))
 
@@ -199,7 +199,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return nil
     }
 
-    // MARK: - 1. testlens_status
+    // MARK: - 1. vouchlens_status
 
     private func toolStatus() -> MCPToolOutput {
         let settings = AppSettings.load()
@@ -272,12 +272,12 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         }
 
         var lines: [String] = []
-        lines.append("TestLens \(TestLensInfo.version) · 引擎：\(engineText)")
+        lines.append("VouchLens \(VouchLensInfo.version) · 引擎：\(engineText)")
         lines.append(contentsOf: modelLines)
         lines.append("当前运行：\(activeLine)")
 
         let structured: [String: Any] = [
-            "appVersion": TestLensInfo.version,
+            "appVersion": VouchLensInfo.version,
             "platform": "macOS",
             "engine": [
                 "state": engineState,
@@ -287,7 +287,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             "activeRun": activeDict,
             "models": models,
             "mcp": [
-                "httpPort": TestLensInfo.controlPort,
+                "httpPort": VouchLensInfo.controlPort,
                 "stdio": "available",
                 "enabled": settings.mcpEnabled
             ]
@@ -296,7 +296,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return MCPToolOutput(isError: false, text: text, structured: structured)
     }
 
-    // MARK: - 2. testlens_judge
+    // MARK: - 2. vouchlens_judge
 
     private struct EvidenceInput {
         var path: String
@@ -414,7 +414,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             let missing = statuses.first(where: { $0.id == modelID })?.missingBytes ?? 0
             return errorOutput("model_unavailable",
                                "模型「\(preset.displayName)」尚未就绪（文件缺失或大小不符）",
-                               hint: "testlens_models_download {\"modelId\":\"\(modelID)\"}",
+                               hint: "vouchlens_models_download {\"modelId\":\"\(modelID)\"}",
                                details: ["modelId": modelID, "missingBytes": missing])
         }
 
@@ -482,7 +482,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             ]
             return errorOutput("queue_full",
                                "判定队列已满（1 个运行中 + \(RunCoordinator.maxQueue) 个排队）",
-                               hint: "可调用 testlens_run_cancel 取消运行中的任务，或稍后重试",
+                               hint: "可调用 vouchlens_run_cancel 取消运行中的任务，或稍后重试",
                                details: details)
 
         case .failed(let msg):
@@ -491,7 +491,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         }
     }
 
-    // MARK: - 3. testlens_run_wait
+    // MARK: - 3. vouchlens_run_wait
 
     private func toolRunWait(_ arguments: [String: Any]) -> MCPToolOutput {
         guard let runID = Self.requiredString(arguments, "runId") else {
@@ -511,10 +511,10 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         if let run = Store.shared.loadRun(id: runID) {
             return judgementOutput(snapshot: Self.pseudoSnapshot(for: run), modelDisplayNameOverride: run.modelName, includeRaw: false)
         }
-        return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 testlens_history_list 查看历史记录")
+        return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 vouchlens_history_list 查看历史记录")
     }
 
-    // MARK: - 4. testlens_run_get
+    // MARK: - 4. vouchlens_run_get
 
     private func toolRunGet(_ arguments: [String: Any]) -> MCPToolOutput {
         guard let runID = Self.requiredString(arguments, "runId") else {
@@ -530,10 +530,10 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         if let run = Store.shared.loadRun(id: runID) {
             return judgementOutput(snapshot: Self.pseudoSnapshot(for: run), modelDisplayNameOverride: run.modelName, includeRaw: includeRaw)
         }
-        return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 testlens_history_list 查看历史记录")
+        return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 vouchlens_history_list 查看历史记录")
     }
 
-    // MARK: - 5. testlens_run_cancel
+    // MARK: - 5. vouchlens_run_cancel
 
     private func toolRunCancel(_ arguments: [String: Any]) -> MCPToolOutput {
         guard let runID = Self.requiredString(arguments, "runId") else {
@@ -554,7 +554,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
                 status = "not_running"
                 text = "任务已结束，无需取消"
             } else {
-                return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 testlens_history_list 查看历史记录")
+                return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 vouchlens_history_list 查看历史记录")
             }
         default:
             // completed / failed / cancelled 等已结束状态
@@ -564,7 +564,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return MCPToolOutput(isError: false, text: text, structured: ["runId": runID, "status": status])
     }
 
-    // MARK: - 6. testlens_history_list
+    // MARK: - 6. vouchlens_history_list
 
     private func toolHistoryList(_ arguments: [String: Any]) -> MCPToolOutput {
         var limit = 20
@@ -680,7 +680,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return MCPToolOutput(isError: false, text: text, structured: structured)
     }
 
-    // MARK: - 7. testlens_report_get
+    // MARK: - 7. vouchlens_report_get
 
     private func toolReportGet(_ arguments: [String: Any]) -> MCPToolOutput {
         guard let runID = Self.requiredString(arguments, "runId") else {
@@ -697,7 +697,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         }
 
         guard let run = loadRun(runID) else {
-            return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 testlens_history_list 查看历史记录")
+            return errorOutput("run_not_found", "找不到 runId：\(runID)", hint: "可用 vouchlens_history_list 查看历史记录")
         }
 
         if format == "json" {
@@ -739,7 +739,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return nil
     }
 
-    // MARK: - 8. testlens_models_list
+    // MARK: - 8. vouchlens_models_list
 
     private func toolModelsList() -> MCPToolOutput {
         let settings = AppSettings.load()
@@ -778,16 +778,16 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         return MCPToolOutput(isError: false, text: text, structured: dict)
     }
 
-    // MARK: - 9. testlens_models_download
+    // MARK: - 9. vouchlens_models_download
 
     private func toolModelsDownload(_ arguments: [String: Any]) -> MCPToolOutput {
         guard let modelID = Self.requiredString(arguments, "modelId") else {
-            return errorOutput("invalid_argument", "缺少必填参数 modelId", hint: "可用 testlens_models_list 查看可下载的模型")
+            return errorOutput("invalid_argument", "缺少必填参数 modelId", hint: "可用 vouchlens_models_list 查看可下载的模型")
         }
         guard let link = ModelLinkStore.load(),
               let linkModel = link.models.first(where: { $0.id == modelID }) else {
             return errorOutput("model_not_downloadable", "模型 \(modelID) 不在 model_link.json 里，无法自动下载",
-                               hint: "可用 testlens_models_list 查看可下载的模型")
+                               hint: "可用 vouchlens_models_list 查看可下载的模型")
         }
         let settings = AppSettings.load()
         let displayName = linkModel.displayName.replacingOccurrences(of: "-Instruct", with: "")
@@ -797,7 +797,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             switch err {
             case .busy(let activeID):
                 return errorOutput("download_in_progress", "正在下载另一个模型：\(activeID)",
-                                   hint: "请等当前下载完成，或用 testlens_models_list 轮询进度",
+                                   hint: "请等当前下载完成，或用 vouchlens_models_list 轮询进度",
                                    details: ["activeDownloadModelId": activeID])
             case .notDownloadable(let id):
                 return errorOutput("model_not_downloadable", "模型 \(id) 不可下载")
@@ -912,7 +912,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             base["verdict"] = NSNull()
             base["checkpoints"] = [[String: Any]]()
             base["evidence"] = [[String: Any]]()
-            base["error"] = ["code": "cancelled", "message": msg, "hint": "需要时重新调用 testlens_judge"]
+            base["error"] = ["code": "cancelled", "message": msg, "hint": "需要时重新调用 vouchlens_judge"]
             return MCPToolOutput(isError: true, text: "错误：\(msg)", structured: base)
 
         default: // queued / running
@@ -922,8 +922,8 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
             base["evidence"] = [[String: Any]]()
             base["durationSec"] = NSNull()
             base["reportPath"] = NSNull()
-            base["next"] = ["tool": "testlens_run_wait", "arguments": ["runId": job.id]]
-            let text = "判定仍在进行（状态：\(job.status)｜阶段：\(job.stage)）\nrunId：\(job.id)，可用 testlens_run_wait 继续等待。"
+            base["next"] = ["tool": "vouchlens_run_wait", "arguments": ["runId": job.id]]
+            let text = "判定仍在进行（状态：\(job.status)｜阶段：\(job.stage)）\nrunId：\(job.id)，可用 vouchlens_run_wait 继续等待。"
             return MCPToolOutput(isError: false, text: text, structured: base)
         }
     }
@@ -955,7 +955,7 @@ public final class AppControlService: MCPToolExecutor, @unchecked Sendable {
         }
         lines.append("runId：\(run.id)")
         let full = lines.joined(separator: "\n")
-        return truncateUTF8(full, maxBytes: 3000, suffix: "\n…（内容过长已截断，完整内容请调用 testlens_report_get）")
+        return truncateUTF8(full, maxBytes: 3000, suffix: "\n…（内容过长已截断，完整内容请调用 vouchlens_report_get）")
     }
 
     // MARK: - 通用辅助

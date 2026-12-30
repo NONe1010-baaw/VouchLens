@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: swift --version && xcodebuild -version
+
+      - name: Run unit tests
+        run: swift test --disable-sandbox
+
+      - name: Build app bundle
+        run: ./build.sh
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          cd build
+          NAME="VouchLens-${GITHUB_REF_NAME}-macOS-arm64.zip"
+          ditto -c -k --keepParent VouchLens.app "$NAME"
+          shasum -a 256 "$NAME" > "$NAME.sha256"
+          cat "$NAME.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ## VouchLens ${{ github.ref_name }} (macOS arm64)
+
+            Download `VouchLens-…-macOS-arm64.zip`, unzip it and move `VouchLens.app` to `/Applications`.
+
+            **Signing note:** this build is ad-hoc signed and **not notarized** by Apple. On first launch,
+            right-click → **Open**, or run:
+
+            ```bash
+            xattr -dr com.apple.quarantine /Applications/VouchLens.app
+            ```
+
+            Models are **not** bundled: download `Qwen3-VL-4B-Instruct` (~3.1 GB) from
+            **VouchLens ▸ Settings… ▸ Models** on first run. Requires macOS 14+, Apple Silicon,
+            `llama-server` and `ffmpeg`. See the README for details.
+          files: |
+            build/VouchLens-*.zip
+            build/VouchLens-*.zip.sha256

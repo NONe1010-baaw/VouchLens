@@ -5,7 +5,7 @@ import VTEngine
 import VTMedia
 
 @main
-struct TestLensCLI {
+struct VouchLensCLI {
     static func main() async {
         let args = Array(CommandLine.arguments.dropFirst())
         guard let cmd = args.first else {
@@ -33,17 +33,17 @@ struct TestLensCLI {
 
     static func printHelp() {
         print("""
-        testlens — 本机多模态软件测试判定 CLI
+        vouchlens — 本机多模态软件测试判定 CLI
 
         用法：
-          testlens models                                 列出模型预设与可用状态
-          testlens status                                 查看 11435 引擎状态
-          testlens stop                                   停止 TestLens 引擎进程
-          testlens run --model <id> --expect "<期望>" [--title "<标题>"] [--instruction "<步骤>"]
+          vouchlens models                                 列出模型预设与可用状态
+          vouchlens status                                 查看 11435 引擎状态
+          vouchlens stop                                   停止 VouchLens 引擎进程
+          vouchlens run --model <id> --expect "<期望>" [--title "<标题>"] [--instruction "<步骤>"]
                        [--image <路径>]... [--audio <路径>]... [--video <路径>]... [--json] [--quiet]
 
         示例：
-          testlens run --model qwen3-vl-4b --title "登录弹窗" --expect "界面上有登录按钮" --image shot.png
+          vouchlens run --model qwen3-vl-4b --title "登录弹窗" --expect "界面上有登录按钮" --image shot.png
         """)
     }
 

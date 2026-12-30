@@ -27,7 +27,7 @@ public enum SettingsTab: String, CaseIterable, Identifiable {
 /// 独立设置窗口：模型、MCP 接入与高级引擎参数。
 public struct SettingsWindow: View {
     @EnvironmentObject private var state: AppState
-    @AppStorage("TestLens.settingsTab") private var storedTab: String = SettingsTab.models.rawValue
+    @AppStorage("VouchLens.settingsTab") private var storedTab: String = SettingsTab.models.rawValue
     @State private var draft: AppSettings = .init()
     @State private var savedToast = false
     @State private var copiedToast = false
@@ -70,7 +70,7 @@ public struct SettingsWindow: View {
         }
         .frame(width: 700, height: 590)
         .background(Color(nsColor: .windowBackgroundColor))
-        .navigationTitle("TestLens 设置")
+        .navigationTitle("VouchLens 设置")
         .onAppear { draft = state.settings }
         .onChange(of: state.settings) { _, newValue in
             draft = newValue
@@ -361,7 +361,7 @@ public struct SettingsWindow: View {
             }
             .padding(.top, 2)
 
-            Text("wav 转写与抽帧依赖 ffmpeg / whisper-cli（设置项保留在 UserDefaults，本页未暴露的可继续用命令行 testlens 修改）。")
+            Text("wav 转写与抽帧依赖 ffmpeg / whisper-cli（设置项保留在 UserDefaults，本页未暴露的可继续用命令行 vouchlens 修改）。")
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -384,7 +384,7 @@ public struct SettingsWindow: View {
             TextField("", text: text)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
-                .testLensField()
+                .vouchLensField()
         }
     }
 
@@ -394,7 +394,7 @@ public struct SettingsWindow: View {
             TextField("", value: value, format: .number)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
-                .testLensField()
+                .vouchLensField()
         }
     }
 
@@ -404,7 +404,7 @@ public struct SettingsWindow: View {
             TextField("", value: value, format: .number)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
-                .testLensField()
+                .vouchLensField()
         }
     }
 

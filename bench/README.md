@@ -1,7 +1,7 @@
-# TestLens mini benchmark
+# VouchLens mini benchmark
 
 A small, honest sanity benchmark for the judge itself: 9 labelled cases built from
-TestLens's own UI screenshots (`docs/截图-0.0.1-*.png`), covering all three verdicts:
+VouchLens's own UI screenshots (`docs/截图-0.0.1-*.png`), covering all three verdicts:
 
 - **pass** (3): things visibly present in the screenshot
 - **fail** (3): expectations visibly contradicted by the screenshot
@@ -48,5 +48,5 @@ Average run time on a warm `Qwen3-VL-4B` engine on a 16 GB M2: ~37 s per image c
 
 - One judge run takes tens of seconds on a 16 GB M2 (engine warm, one model loaded), so
   the full 9-case run takes several minutes.
-- `testlens run --image` resizes/copies evidence; nothing is uploaded.
+- `vouchlens run --image` resizes/copies evidence; nothing is uploaded.
 - Before reporting numbers, check `bench/results/` for the exact run (model + timestamp).

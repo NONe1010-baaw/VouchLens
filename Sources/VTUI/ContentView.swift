@@ -23,7 +23,7 @@ public struct ContentView: View {
                 Label(page.title, systemImage: page.icon)
                     .tag(page)
             }
-            .navigationTitle("TestLens")
+            .navigationTitle("VouchLens")
             .navigationSplitViewColumnWidth(min: 180, ideal: 190, max: 230)
         } detail: {
             switch state.selectedPage {
@@ -33,7 +33,7 @@ public struct ContentView: View {
                 HistoryView()
             }
         }
-        .navigationTitle("TestLens")
+        .navigationTitle("VouchLens")
         .task {
             await state.bootstrap()
         }

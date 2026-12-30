@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Run the TestLens labelled mini benchmark.
+"""Run the VouchLens labelled mini benchmark.
 
 Usage:
     python3 bench/run_bench.py [--model qwen3-vl-4b] [--only main-01,history-04]
                                [--out bench/results]
 
-Requires the repo to be built (`.build/release/testlens`) and the engine/model to be
-available locally. Each case is one `testlens run --json` invocation; results are
+Requires the repo to be built (`.build/release/vouchlens`) and the engine/model to be
+available locally. Each case is one `vouchlens run --json` invocation; results are
 written to `<out>/<timestamp>-<model>.json` and a Markdown summary next to it.
 """
 import argparse
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_CLI = ROOT / ".build" / "release" / "testlens"
+DEFAULT_CLI = ROOT / ".build" / "release" / "vouchlens"
 
 
 def main() -> int:
@@ -36,7 +36,7 @@ def main() -> int:
 
     cli = pathlib.Path(args.cli)
     if not cli.exists():
-        print(f"testlens CLI not found: {cli}. Run ./build.sh or swift build first.", file=sys.stderr)
+        print(f"vouchlens CLI not found: {cli}. Run ./build.sh or swift build first.", file=sys.stderr)
         return 2
 
     results = []
@@ -95,7 +95,7 @@ def main() -> int:
         by_label.setdefault(r["expected"], []).append(bool(r.get("correct")))
 
     lines = [
-        f"# TestLens benchmark — `{args.model}` — {stamp}",
+        f"# VouchLens benchmark — `{args.model}` — {stamp}",
         "",
         f"Overall: **{correct}/{total}** exact-verdict matches"
         + ("".join(f" · {k}: {sum(v)}/{len(v)}" for k, v in sorted(by_label.items()))),

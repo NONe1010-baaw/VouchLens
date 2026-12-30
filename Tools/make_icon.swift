@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// 生成 TestLens 应用图标（1024 主图 + iconset）。运行： swift Tools/make_icon.swift
+// 生成 VouchLens 应用图标（1024 主图 + iconset）。运行： swift Tools/make_icon.swift
 import AppKit
 import CoreGraphics
 

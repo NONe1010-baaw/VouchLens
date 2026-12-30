@@ -36,7 +36,7 @@ public final class ModelDownloadManager: ObservableObject, @unchecked Sendable {
 
     @Published public private(set) var active: DownloadSnapshot?
 
-    private let workQueue = DispatchQueue(label: "com.testlens.model-download", qos: .utility)
+    private let workQueue = DispatchQueue(label: "com.vouchlens.model-download", qos: .utility)
     private let stateLock = NSLock()
     private var proc: Process?
     private var cancelled = false

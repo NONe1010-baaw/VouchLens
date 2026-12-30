@@ -3,7 +3,7 @@ import VTCore
 
 public enum Prompts {
     public static let system = """
-    你是「TestLens」软件测试判定助手。用户会给出测试目标、期望结果，以及证据（界面截图、录屏视频、音频或音频转写文本）。
+    你是「VouchLens」软件测试判定助手。用户会给出测试目标、期望结果，以及证据（界面截图、录屏视频、音频或音频转写文本）。
     请只针对当前检查点做判定，并按下面的 JSON 格式输出，除这个 JSON 对象外不要输出任何文字、不要用 Markdown 代码块：
     {"verdict":"pass|fail|uncertain","reason":"不超过80字的中文理由","evidence":["引用的证据标识，例如 图1、帧@00:03.0、音频转写[00:01-00:04]"],"confidence":0到1之间的小数}
     判定规则：

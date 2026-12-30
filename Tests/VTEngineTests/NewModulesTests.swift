@@ -12,15 +12,15 @@ final class NewModulesTests: XCTestCase {
 
     func testToolCatalogFixedOrderAndFields() throws {
         let expectedNames = [
-            "testlens_status",
-            "testlens_judge",
-            "testlens_run_wait",
-            "testlens_run_get",
-            "testlens_run_cancel",
-            "testlens_history_list",
-            "testlens_report_get",
-            "testlens_models_list",
-            "testlens_models_download"
+            "vouchlens_status",
+            "vouchlens_judge",
+            "vouchlens_run_wait",
+            "vouchlens_run_get",
+            "vouchlens_run_cancel",
+            "vouchlens_history_list",
+            "vouchlens_report_get",
+            "vouchlens_models_list",
+            "vouchlens_models_download"
         ]
 
         XCTAssertEqual(ToolCatalog.toolNames.count, 9)
@@ -73,8 +73,8 @@ final class NewModulesTests: XCTestCase {
     }
 
     private func makeDispatcher(
-        serverName: String = "testlens",
-        serverVersion: String = "0.0.2"
+        serverName: String = "vouchlens",
+        serverVersion: String = "0.0.3"
     ) -> (MCPDispatcher, FakeExecutor) {
         let fake = FakeExecutor()
         let dispatcher = MCPDispatcher(executor: fake,
@@ -143,7 +143,7 @@ final class NewModulesTests: XCTestCase {
 
         let meta = result?["_meta"] as? [String: Any]
         let serverInfo = meta?[MCPDispatcher.metaServerInfo] as? [String: Any]
-        XCTAssertEqual(serverInfo?["name"] as? String, "testlens")
+        XCTAssertEqual(serverInfo?["name"] as? String, "vouchlens")
     }
 
     func testRequireModernValidation() {
@@ -185,7 +185,7 @@ final class NewModulesTests: XCTestCase {
 
         // 未知工具 → -32602
         let unknownTool = dispatcher.handle(
-            rpcMessage(method: "tools/call", params: ["name": "testlens_not_exist"])
+            rpcMessage(method: "tools/call", params: ["name": "vouchlens_not_exist"])
         )
         XCTAssertEqual(errorCode(unknownTool), -32602)
 
@@ -194,7 +194,7 @@ final class NewModulesTests: XCTestCase {
         fake.structured = ["ok": true, "count": 2]
         let clientInfo = ["name": "unit-test-client", "version": "1.0"]
         let callParams: [String: Any] = [
-            "name": "testlens_status",
+            "name": "vouchlens_status",
             "arguments": ["flag": true, "n": 3],
             "_meta": modernMeta(clientInfo: clientInfo)
         ]
@@ -213,7 +213,7 @@ final class NewModulesTests: XCTestCase {
         XCTAssertEqual(structured?["ok"] as? Bool, true)
         XCTAssertEqual(structured?["count"] as? Int, 2)
 
-        XCTAssertEqual(fake.lastName, "testlens_status")
+        XCTAssertEqual(fake.lastName, "vouchlens_status")
         XCTAssertEqual(fake.lastArguments?["n"] as? Int, 3)
         XCTAssertEqual(fake.lastArguments?["flag"] as? Bool, true)
         XCTAssertEqual(fake.lastClientInfo?["name"] as? String, "unit-test-client")
@@ -247,22 +247,22 @@ final class NewModulesTests: XCTestCase {
         // 未知 uri（执行器返回 nil）→ -32602
         let missing = dispatcher.handle(
             rpcMessage(method: "resources/read",
-                       params: ["uri": "testlens://not-found"])
+                       params: ["uri": "vouchlens://not-found"])
         )
         XCTAssertEqual(errorCode(missing), -32602)
 
         // 命中时返回 contents[0]
         fake.readResult = [
-            "uri": "testlens://status",
+            "uri": "vouchlens://status",
             "mimeType": "application/json",
             "text": "{}"
         ]
         let found = dispatcher.handle(
             rpcMessage(method: "resources/read",
-                       params: ["uri": "testlens://status"])
+                       params: ["uri": "vouchlens://status"])
         )
         let contents = resultDict(found)?["contents"] as? [[String: Any]]
-        XCTAssertEqual(contents?.first?["uri"] as? String, "testlens://status")
+        XCTAssertEqual(contents?.first?["uri"] as? String, "vouchlens://status")
         XCTAssertEqual(contents?.first?["mimeType"] as? String, "application/json")
 
         // resourceTemplates 的协议扩展默认实现
@@ -276,7 +276,7 @@ final class NewModulesTests: XCTestCase {
 
         func headers(
             method: String? = "tools/call",
-            name: String? = "testlens_status",
+            name: String? = "vouchlens_status",
             version: String? = supportedVersion
         ) -> [String: String] {
             var result: [String: String] = [:]
@@ -288,11 +288,11 @@ final class NewModulesTests: XCTestCase {
 
         let callBody: [String: Any] = [
             "method": "tools/call",
-            "params": ["name": "testlens_status"]
+            "params": ["name": "vouchlens_status"]
         ]
         let readBody: [String: Any] = [
             "method": "resources/read",
-            "params": ["uri": "testlens://status"]
+            "params": ["uri": "vouchlens://status"]
         ]
 
         // 缺 Mcp-Method → -32020
@@ -326,7 +326,7 @@ final class NewModulesTests: XCTestCase {
         XCTAssertEqual(
             MCPHttpRules.validate(
                 body: callBody,
-                lowercaseHeaders: headers(method: "tools/call", name: "testlens_judge")
+                lowercaseHeaders: headers(method: "tools/call", name: "vouchlens_judge")
             )?.code,
             -32020
         )
@@ -342,7 +342,7 @@ final class NewModulesTests: XCTestCase {
         XCTAssertEqual(
             MCPHttpRules.validate(
                 body: readBody,
-                lowercaseHeaders: headers(method: "resources/read", name: "testlens://other")
+                lowercaseHeaders: headers(method: "resources/read", name: "vouchlens://other")
             )?.code,
             -32020
         )
@@ -374,7 +374,7 @@ final class NewModulesTests: XCTestCase {
         XCTAssertNil(
             MCPHttpRules.validate(
                 body: readBody,
-                lowercaseHeaders: headers(method: "resources/read", name: "testlens://status")
+                lowercaseHeaders: headers(method: "resources/read", name: "vouchlens://status")
             )
         )
 
@@ -583,20 +583,20 @@ final class NewModulesTests: XCTestCase {
 
     /// 确保能读到仓库自带的 Resources/model_link.json。
     /// swift test 通常以包根为工作目录；若不是，用本文件编译期路径回溯到项目根，
-    /// 并通过 TESTLENS_MODEL_LINK 让 ModelLinkStore 优先命中（仅当前测试进程）。
+    /// 并通过 VOUCHLENS_MODEL_LINK 让 ModelLinkStore 优先命中（仅当前测试进程）。
     @discardableResult
     private func ensureRealModelLinkLoaded() -> Bool {
         let sourceURL = URL(fileURLWithPath: #filePath)
         let projectRoot = sourceURL
             .deletingLastPathComponent() // VTEngineTests
             .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // TestLens
+            .deletingLastPathComponent() // VouchLens
         let candidate = projectRoot
             .appendingPathComponent("Resources", isDirectory: true)
             .appendingPathComponent("model_link.json")
 
         if FileManager.default.fileExists(atPath: candidate.path) {
-            setenv("TESTLENS_MODEL_LINK", candidate.path, 1)
+            setenv("VOUCHLENS_MODEL_LINK", candidate.path, 1)
             ModelLinkStore.reload()
         } else {
             ModelLinkStore.reload()

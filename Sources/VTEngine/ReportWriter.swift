@@ -10,7 +10,7 @@ public enum ReportWriter {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
         var md: [String] = []
-        md.append("# TestLens 测试报告：\(run.caseTitle.isEmpty ? "（未命名）" : run.caseTitle)")
+        md.append("# VouchLens 测试报告：\(run.caseTitle.isEmpty ? "（未命名）" : run.caseTitle)")
         md.append("")
         md.append("- 时间：\(df.string(from: run.startedAt))")
         md.append("- 模型：\(run.modelName) (`\(run.modelID)`)")
@@ -65,7 +65,7 @@ public enum ReportWriter {
         }
         md.append("")
         md.append("---")
-        md.append("由 TestLens 本机多模态模型自动判定，仅作辅助参考；全部素材与推理均在本地完成。")
+        md.append("由 VouchLens 本机多模态模型自动判定，仅作辅助参考；全部素材与推理均在本地完成。")
         md.append("")
         do {
             try md.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)

@@ -50,14 +50,21 @@ public struct AppSettings: Codable, Equatable, Sendable {
         mcpEnabled = try c.decodeIfPresent(Bool.self, forKey: .mcpEnabled) ?? d.mcpEnabled
     }
 
-    private static let key = "TestLens.settings.v1"
+    private static let key = "VouchLens.settings.v1"
+    /// Settings key used before the rename; read once if the new key is absent.
+    private static let legacyKey = "Test" + "Lens.settings.v1"
 
     public static func load() -> AppSettings {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let s = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            return AppSettings()
+        if let data = UserDefaults.standard.data(forKey: key),
+           let s = try? JSONDecoder().decode(AppSettings.self, from: data) {
+            return s
         }
-        return s
+        if let data = UserDefaults.standard.data(forKey: legacyKey),
+           let s = try? JSONDecoder().decode(AppSettings.self, from: data) {
+            s.save()
+            return s
+        }
+        return AppSettings()
     }
 
     public func save() {

@@ -11,18 +11,22 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-14
+    # macos-15 ships Xcode 16 / Swift 6, which Package.swift (swift-tools-version:6.0) needs.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
       - name: Show toolchain
-        run: swift --version
+        run: swift --version && xcodebuild -version
 
       - name: Check build script syntax
-        run: bash -n build.sh
+        run: bash -n build.sh && bash -n demo.sh
 
       - name: Build all targets
         run: swift build --disable-sandbox
 
       - name: Run unit tests
         run: swift test --disable-sandbox
+
+      - name: Assemble app bundle
+        run: ./build.sh

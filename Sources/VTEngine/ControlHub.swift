@@ -46,16 +46,16 @@ public final class ControlHub: @unchecked Sendable {
         }
     }
 
-    public var httpPort: Int { TestLensInfo.controlPort }
+    public var httpPort: Int { VouchLensInfo.controlPort }
 
-    /// 打包在 .app/Contents/MacOS/testlens-mcp 的 stdio 桥路径
+    /// 打包在 .app/Contents/MacOS/vouchlens-mcp 的 stdio 桥路径
     public var stdioBinaryPath: String {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/testlens-mcp").path
+        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/vouchlens-mcp").path
     }
 
-    /// 给 MCP 客户端复制的配置 JSON：{"mcpServers":{"testlens":{"command":"<stdioBinaryPath>"}}}
+    /// 给 MCP 客户端复制的配置 JSON：{"mcpServers":{"vouchlens":{"command":"<stdioBinaryPath>"}}}
     public func mcpConfigJSON() -> String {
-        let obj: [String: Any] = ["mcpServers": ["testlens": ["command": stdioBinaryPath]]]
+        let obj: [String: Any] = ["mcpServers": ["vouchlens": ["command": stdioBinaryPath]]]
         let data = (try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys])) ?? Data()
         return String(data: data, encoding: .utf8) ?? "{}"
     }

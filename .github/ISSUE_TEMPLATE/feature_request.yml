@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: Problem
-      description: What are you trying to do that TestLens makes hard today?
+      description: What are you trying to do that VouchLens makes hard today?
     validations:
       required: true
   - type: textarea

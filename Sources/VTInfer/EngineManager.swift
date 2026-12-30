@@ -19,7 +19,7 @@ public enum EngineError: LocalizedError {
     }
 }
 
-/// 管理 TestLens 专属的 llama-server 进程（独立端口 11435，不碰其它本地模型服务）。
+/// 管理 VouchLens 专属的 llama-server 进程（独立端口 11435，不碰其它本地模型服务）。
 public final class EngineManager: @unchecked Sendable {
     public static let shared = EngineManager()
 
@@ -207,7 +207,7 @@ public final class EngineManager: @unchecked Sendable {
         return portListeners(port: port).isEmpty
     }
 
-    /// 停掉占用 TestLens 端口的残留 llama-server（只杀命令行含 llama-server 的进程，不动别的服务）。
+    /// 停掉占用 VouchLens 端口的残留 llama-server（只杀命令行含 llama-server 的进程，不动别的服务）。
     private func terminateForeignListeners(port: Int) {
         for pid in portListeners(port: port) {
             let ps = Process()

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "updated": "2026-12-29",
-  "note": "TestLens 模型下载清单。应用启动时读取本文件：按 modelsRoot（默认 ~/models）+ 每个文件的 path 检查模型是否存在、字节数是否一致；缺失或大小不符时，按 urls 顺序下载到 .part 临时文件，完成并校验通过后再改名就位。",
+  "note": "VouchLens 模型下载清单。应用启动时读取本文件：按 modelsRoot（默认 ~/models）+ 每个文件的 path 检查模型是否存在、字节数是否一致；缺失或大小不符时，按 urls 顺序下载到 .part 临时文件，完成并校验通过后再改名就位。",
   "models": [
     {
       "id": "qwen3-vl-4b",

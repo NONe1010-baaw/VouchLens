@@ -1,4 +1,4 @@
-# TestLens documentation
+# VouchLens documentation
 
 Most original design docs are written in Chinese; a short English reference is available
 for the protocol.
@@ -6,13 +6,16 @@ for the protocol.
 | Document | Language | What it covers |
 | --- | --- | --- |
 | [MCP protocol — English reference](mcp-protocol.en.md) | EN | Transports, 9 tools, verdict shape, errors, concurrency, security, client config |
-| [MCP 操作协议](TestLens-MCP操作协议.md) | ZH | Full design spec: schemas, examples, verification plan |
+| [MCP 操作协议](VouchLens-MCP操作协议.md) | ZH | Full design spec: schemas, examples, verification plan |
 | [模块接口契约](模块接口契约.md) | ZH | Module boundaries, types and contracts between targets |
 | [0.0.1 验证报告](0.0.1-验证报告.md) | ZH | Initial verification report (CLI, MCP, UI, models) |
 | [0.0.2 更新说明](0.0.2-更新说明.md) | ZH | Video sampling / OOM fix, permissions removal |
-| [TestLens 界面重构方案](TestLens界面重构方案.md) | ZH | UI redesign notes |
+| [0.0.3 更新说明](0.0.3-更新说明.md) | ZH | Rename to VouchLens, data migration, release workflow |
+| [VouchLens 界面重构方案](VouchLens界面重构方案.md) | ZH | UI redesign notes |
 | [界面预览.html](界面预览.html) | ZH | Static HTML preview of the UI (open in a browser) |
 | [基准评测](../bench/README.md) | EN | 9-case labelled mini benchmark and harness |
+| [Agent usage examples](../examples/agent-usage.md) | EN | Minimal MCP judge loop and practical tips |
+| [发布与曝光清单](launch-checklist.md) | ZH | Repository metadata, release steps, launch channels |
 
 Screenshots (real 0.0.1 UI):
 

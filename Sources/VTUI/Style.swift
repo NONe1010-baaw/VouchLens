@@ -15,7 +15,7 @@ public func formatDuration(_ seconds: Double) -> String {
     String(format: "%.1f 秒", seconds)
 }
 
-private let testLensTimeFormatter: DateFormatter = {
+private let vouchLensTimeFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.dateFormat = "MM-dd HH:mm"
     return formatter
@@ -23,7 +23,7 @@ private let testLensTimeFormatter: DateFormatter = {
 
 /// 记录与结果页统一使用的短时间格式。
 public func formatTime(_ date: Date) -> String {
-    testLensTimeFormatter.string(from: date)
+    vouchLensTimeFormatter.string(from: date)
 }
 
 /// 文件名过长时保留首尾，中间用省略号截断。
@@ -188,7 +188,7 @@ struct FieldStyle: ViewModifier {
 }
 
 extension View {
-    func testLensField(invalid: Bool = false) -> some View {
+    func vouchLensField(invalid: Bool = false) -> some View {
         modifier(FieldStyle(invalid: invalid))
     }
 }

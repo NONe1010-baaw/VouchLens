@@ -147,7 +147,7 @@ public final class AppState: ObservableObject {
     }
 
     private func setupSubscriptions() {
-        NotificationCenter.default.publisher(for: .testLensRunsChanged)
+        NotificationCenter.default.publisher(for: .vouchLensRunsChanged)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else { return }

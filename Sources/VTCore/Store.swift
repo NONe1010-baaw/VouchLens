@@ -40,7 +40,7 @@ public final class Store {
     private func exec(_ sql: String) {
         var err: UnsafeMutablePointer<CChar>?
         if sqlite3_exec(db, sql, nil, nil, &err) != SQLITE_OK, let err {
-            NSLog("TestLens store exec error: \(String(cString: err))")
+            NSLog("VouchLens store exec error: \(String(cString: err))")
             sqlite3_free(err)
         }
     }

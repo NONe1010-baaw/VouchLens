@@ -5,23 +5,23 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>TestLens</string>
+	<string>VouchLens</string>
 	<key>CFBundleExecutable</key>
-	<string>TestLensApp</string>
+	<string>VouchLensApp</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.testlens.desktop</string>
+	<string>com.vouchlens.desktop</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>TestLens</string>
+	<string>VouchLens</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.0.2</string>
+	<string>0.0.3</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSApplicationCategoryType</key>
@@ -31,12 +31,12 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>TestLens · MITNC-1.0 · © 2026 NONe1010-baaw</string>
+	<string>VouchLens · MITNC-1.0 · © 2026 NONe1010-baaw</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TestLens 需要使用麦克风录制测试证据音频（仅本机处理，不会上传）。</string>
+	<string>VouchLens 需要使用麦克风录制测试证据音频（仅本机处理，不会上传）。</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>TestLens 需要采集被测软件的画面/录屏作为测试证据（仅本机处理，不会上传）。</string>
+	<string>VouchLens 需要采集被测软件的画面/录屏作为测试证据（仅本机处理，不会上传）。</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>TestLens 需要采集系统声音作为测试证据（仅本机处理，不会上传）。</string>
+	<string>VouchLens 需要采集系统声音作为测试证据（仅本机处理，不会上传）。</string>
 </dict>
 </plist>

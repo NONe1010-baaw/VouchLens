@@ -26,13 +26,13 @@ public extension MCPToolExecutor {
     func resourceTemplates() -> [[String: Any]] {
         [
             [
-                "uriTemplate": "testlens://runs/{runId}/report",
+                "uriTemplate": "vouchlens://runs/{runId}/report",
                 "name": "判定报告",
                 "description": "某次判定的 report.md 原文（markdown）",
                 "mimeType": "text/markdown"
             ],
             [
-                "uriTemplate": "testlens://runs/{runId}/result",
+                "uriTemplate": "vouchlens://runs/{runId}/result",
                 "name": "判定结果",
                 "description": "某次判定的完整判定结果 JSON",
                 "mimeType": "application/json"
@@ -56,13 +56,13 @@ public final class MCPDispatcher {
     public let serverVersion: String
     public let executor: MCPToolExecutor
 
-    public init(executor: MCPToolExecutor, serverName: String = "testlens", serverVersion: String = "0.0.2") {
+    public init(executor: MCPToolExecutor, serverName: String = "vouchlens", serverVersion: String = "0.0.3") {
         self.executor = executor
         self.serverName = serverName
         self.serverVersion = serverVersion
     }
 
-    public var serverInfo: [String: Any] { ["name": serverName, "version": serverVersion, "title": "TestLens 多模态判定器"] }
+    public var serverInfo: [String: Any] { ["name": serverName, "version": serverVersion, "title": "VouchLens 多模态判定器"] }
 
     public var capabilities: [String: Any] {
         [
@@ -72,7 +72,7 @@ public final class MCPDispatcher {
     }
 
     public var instructions: String {
-        "TestLens 是多模态测试判定器：用本机 ≤4B 模型按期望结果逐检查点给出 通过/不通过/存疑。先调 testlens_status 看模型和权限；再调 testlens_judge 传期望结果和证据文件绝对路径（图片/音频/视频）；未完成时用 testlens_run_wait 继续等。"
+        "VouchLens 是多模态测试判定器：用本机 ≤4B 模型按期望结果逐检查点给出 通过/不通过/存疑。先调 vouchlens_status 看模型和权限；再调 vouchlens_judge 传期望结果和证据文件绝对路径（图片/音频/视频）；未完成时用 vouchlens_run_wait 继续等。"
     }
 
     /// 处理一条 JSON-RPC 消息。返回 nil 表示通知（无需响应）。
