@@ -20,8 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            platform: macOS-arm64
           - os: windows-latest
             platform: Windows-x64
           - os: ubuntu-22.04
@@ -48,19 +46,7 @@ jobs:
       - name: Build release
         run: cargo build --release --locked
 
-      - name: Package macOS app
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          set -euo pipefail
-          ./build.sh
-          cd build
-          NAME="VouchLens-${GITHUB_REF_NAME}-macOS-arm64.zip"
-          ditto -c -k --keepParent VouchLens.app "$NAME"
-          shasum -a 256 "$NAME" > "$NAME.sha256"
-
       - name: Cache bundled runtime downloads
-        if: runner.os != 'macOS'
         uses: actions/cache@v4
         with:
           path: .runtime-cache
@@ -94,12 +80,44 @@ jobs:
         with:
           name: release-${{ matrix.platform }}
           path: |
-            build/VouchLens-*.zip*
-            VouchLens-Windows-x64.zip*
-            VouchLens-Linux-x64.tar.gz*
+            VouchLens-*-Windows-x64.zip*
+            VouchLens-*-Linux-x64.tar.gz*
+
+  # GitHub-hosted macOS runners are unavailable for this account (macos-14 is rejected outright,
+  # macos-15 stays queued indefinitely), so the macOS arm64 package is built on an Apple Silicon Mac
+  # with `./build.sh` and staged on a branch named `release-macos-<tag>`:
+  #   VouchLens-<tag>-macOS-arm64.zip  +  VouchLens-<tag>-macOS-arm64.zip.sha256
+  # This job picks it up and attaches it to the release. If the staging branch does not exist the
+  # release is still published with the Windows and Linux packages.
+  macos-asset:
+    name: Stage macOS-arm64 asset (prebuilt on Apple Silicon)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch staged macOS package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="release-macos-${GITHUB_REF_NAME}"
+          if ! git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" >/dev/null 2>&1; then
+            echo "::warning::No $BRANCH branch; publishing without the macOS package."
+            exit 0
+          fi
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/${GITHUB_REPOSITORY}.git" staging
+          cp "staging/VouchLens-${GITHUB_REF_NAME}-macOS-arm64.zip" .
+          cp "staging/VouchLens-${GITHUB_REF_NAME}-macOS-arm64.zip.sha256" .
+
+      - name: Upload macOS artifact
+        if: hashFiles('VouchLens-*-macOS-arm64.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macOS-arm64
+          path: |
+            VouchLens-*-macOS-arm64.zip
+            VouchLens-*-macOS-arm64.zip.sha256
 
   publish:
-    needs: build
+    needs: [build, macos-asset]
+    if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
@@ -119,7 +137,7 @@ jobs:
 
             | 平台 | 文件 | 说明 |
             | --- | --- | --- |
-            | macOS 13+（Apple Silicon） | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`，自带内置运行时 |
+            | macOS 13+（Apple Silicon） | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`，自带内置运行时（在 Apple Silicon Mac 上用 `./build.sh` 构建） |
             | Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含桌面端、CLI、MCP stdio 桥与内置运行时 |
             | Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app`，自带内置运行时 |
 

@@ -23,7 +23,7 @@
 
 1. 在 GitHub 新建空仓库 `NONe1010-baaw/VouchLens`（不要勾选 README / .gitignore / License）。
 2. 本机推送：`git remote add origin git@github.com:NONe1010-baaw/VouchLens.git && git push -u origin main --tags`。
-3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.3` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件（压缩包内应含 `runtime/bin`、`THIRD-PARTY-NOTICES.md`）。macOS 任务如遇到 GitHub 托管 `macos-15` runner 排队超时，可在本机 `./build.sh --install` 后手动补 macOS zip。
+3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.3` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件（压缩包内应含 `runtime/bin`、`THIRD-PARTY-NOTICES.md`）。Windows/Linux 由托管 runner 构建；GitHub 托管的 macOS runner 对本账号不可用（`macos-14` 直接被拒，`macos-15` 排队不动），macOS 包改在本机 Apple Silicon 上用 `./build.sh` 构建，压成 `VouchLens-vX.Y.Z-macOS-arm64.zip` 并生成 `.sha256`，推到 `release-macos-vX.Y.Z` 分支，Release 工作流的 `macos-asset` 任务会自动把它挂进 Release；发布完成后可删除该分支。
 4. 在 Release 说明里写清：macOS 包为 ad-hoc 签名、未公证，首次打开需右键「打开」或 `xattr -dr com.apple.quarantine /Applications/VouchLens.app`；Windows 未做代码签名，首次运行可能触发 SmartScreen。
 5. 填好第 1 节的 Description / Topics / Social preview，再对外分享。
 

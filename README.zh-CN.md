@@ -75,7 +75,7 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 - 程序启动时优先使用包内 `runtime/bin`，找不到才回退 `PATH`；也可以在 **设置 › 高级** 填绝对路径覆盖。
 - 可选：`whisper-cli` + ggml Whisper 模型（只在使用不支持音频的模型处理音频时需要；`lfm3-omni-2b` 可直接听音频，不是必装项）。
 
-从源码构建还需要 Rust stable 工具链；`./build.sh`（macOS）会自动运行 `scripts/fetch_runtime.py` 把运行时放进 App 包，Windows/Linux 发布包由工作流调用同一脚本放入 `runtime/bin`。Linux 需安装 `libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev` 等桌面构建依赖（完整列表见 `.github/workflows/ci.yml`）。第三方许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+从源码构建还需要 Rust stable 工具链；`./build.sh`（macOS）会自动运行 `scripts/fetch_runtime.py` 把运行时放进 App 包，Windows/Linux 发布包由工作流调用同一脚本放入 `runtime/bin`。Windows 与 Linux 包由 GitHub Actions 构建；GitHub 托管的 macOS runner 对本仓库不可用，macOS arm64 包在 Apple Silicon 本机用 `./build.sh` 构建（发布工作流会自动挂上暂存的 `VouchLens-<tag>-macOS-arm64.zip`）。Linux 需安装 `libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev` 等桌面构建依赖（完整列表见 `.github/workflows/ci.yml`）。第三方许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 快速开始
 

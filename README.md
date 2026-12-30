@@ -75,7 +75,7 @@ Typical loop: agent changes code → captures a screenshot or records the flow �
 - The app looks in its bundled `runtime/bin` first and falls back to `PATH`; absolute overrides are available in **Settings › Advanced**.
 - Optional: `whisper-cli` + ggml Whisper model (only needed for audio with a model that cannot hear audio; `lfm3-omni-2b` listens natively).
 
-Building from source needs a stable Rust toolchain. `./build.sh` (macOS) runs `scripts/fetch_runtime.py` automatically to place the runtime inside the app bundle; the Windows/Linux release workflows run the same script into `runtime/bin`. On Linux install desktop build dependencies (`libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev`, full list in `.github/workflows/ci.yml`). Third-party licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Building from source needs a stable Rust toolchain. `./build.sh` (macOS) runs `scripts/fetch_runtime.py` automatically to place the runtime inside the app bundle; the Windows/Linux release workflows run the same script into `runtime/bin`. Windows and Linux packages are built by GitHub Actions; macOS arm64 packages are built on Apple Silicon with `./build.sh` because GitHub-hosted macOS runners are not available to this repository (the release workflow attaches the staged `VouchLens-<tag>-macOS-arm64.zip`). On Linux install desktop build dependencies (`libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev`, full list in `.github/workflows/ci.yml`). Third-party licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Quick start
 
