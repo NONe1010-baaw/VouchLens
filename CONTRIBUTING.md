@@ -39,7 +39,7 @@ On Linux install the desktop build dependencies listed in `.github/workflows/ci.
 - MCP tool names, argument names and error codes are a public contract — see
   `docs/VouchLens-MCP操作协议.md`. Don't change them without updating the doc and tests.
 - Evidence and reports must stay local; do not add network calls other than model downloads.
-- Keep all three platforms (macOS, Windows, Linux) compiling — CI runs the matrix on every PR.
+- Keep all three platforms (macOS, Windows, Linux) compiling — CI checks Windows and Linux; verify macOS locally with `cargo test --locked && ./build.sh`.
 
 ## Reporting issues
 
