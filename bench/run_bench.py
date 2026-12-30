@@ -5,7 +5,7 @@ Usage:
     python3 bench/run_bench.py [--model qwen3-vl-4b] [--only main-01,history-04]
                                [--out bench/results]
 
-Requires the repo to be built (`.build/release/vouchlens`) and the engine/model to be
+Requires the repo to be built (`target/release/vouchlens`) and the engine/model to be
 available locally. Each case is one `vouchlens run --json` invocation; results are
 written to `<out>/<timestamp>-<model>.json` and a Markdown summary next to it.
 """
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_CLI = ROOT / ".build" / "release" / "vouchlens"
+DEFAULT_CLI = ROOT / "target" / "release" / "vouchlens"
 
 
 def main() -> int:
@@ -36,7 +36,7 @@ def main() -> int:
 
     cli = pathlib.Path(args.cli)
     if not cli.exists():
-        print(f"vouchlens CLI not found: {cli}. Run ./build.sh or swift build first.", file=sys.stderr)
+        print(f"vouchlens CLI not found: {cli}. Run `cargo build --release --locked` (or ./build.sh) first.", file=sys.stderr)
         return 2
 
     results = []

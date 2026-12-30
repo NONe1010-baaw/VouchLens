@@ -1,6 +1,6 @@
 [package]
 name = "vouchlens"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "VouchLens cross-platform native multimodal acceptance judge (Rust + Slint)"
 license = "LicenseRef-MITNC-1.0"

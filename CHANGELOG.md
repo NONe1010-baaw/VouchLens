@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.1 — 2026-12-30
+
+- **History page: Clear history button** — one click wipes the local SQLite `runs`/`cases` tables,
+  report and attachment copies under the data directory, the in-memory run cache, and the UI list /
+  selected result. Disabled while a run is active or queued; reports the cleared count.
+- **UI fixes** — dynamic footer version (`v0.2.1 · Rust + Slint · 三平台`, replacing hardcoded
+  `v0.1.0`); model switch button label `模型名 · 切换`; higher-contrast status pills in Settings.
+- **Repository cleanup** — removed legacy SwiftUI-era screenshots, HTML preview, old design and
+  verification docs, and the `.build/` Swift build directory; refreshed EN/ZH README, banner and
+  social preview copy, MCP docs, launch checklist, SECURITY, issue/PR templates, example MCP config,
+  `.gitignore`, `demo.sh`, and the 9-case benchmark for the Rust + Slint three-platform 0.2.1 UI.
+- **Fresh screenshots** — Test, History (with Clear history button), Settings Models/MCP/Advanced,
+  captured from the real 0.2.1 build with clean demo data only.
+- Tests: 8 library tests + 1 integration test `tests/clear_history.rs` (DB rows and local
+  `runs/` + `attachments/` files removed together).
+
 ## 0.2.0 — 2026-12-30
 
 - **Native cross-platform rewrite in Rust + Slint** (zero WebView, no Electron/Tauri, no async runtime):
@@ -20,7 +36,7 @@
 - Removed the legacy Swift sources from `main` (preserved in tags `v0.0.2` / `v0.0.3`).
 - Verified locally on macOS arm64: `cargo test` (7 tests), `cargo build --release` (app ~11 MB,
   CLI/MCP ~2 MB), CLI and MCP end-to-end judgements with `qwen3-vl-4b` against bundled evidence,
-  legacy history listing (57 runs), and brief GUI launch.
+  legacy history listing, and brief GUI launch.
 
 ## 0.0.3 — 2026-12-30
 

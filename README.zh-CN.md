@@ -14,11 +14,15 @@
 
 **v0.2 起全面迁移到 Rust + Slint 原生实现：同一套代码编译到 macOS、Windows、Linux，零 WebView、无 Electron/Tauri 运行时。** 桌面端体积约 11 MB，CLI 与 MCP 桥各约 2 MB。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.0 更新说明](docs/0.2.0-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
+[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.1 更新说明](docs/0.2.1-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
-![VouchLens 主窗口（v0.0.1 Swift 版界面）](docs/截图-0.0.1-主窗口.png)
+![VouchLens 主窗口（v0.2.1，Rust + Slint 原生界面）](docs/截图-0.2-主窗口.png)
 
-<sub>截图来自 v0.0.1（SwiftUI 旧版）；v0.2 的界面布局与信息架构保持一致，已用 Slint 原生重写。</sub>
+<sub>v0.2.1 实际运行截图。记录页支持一键清空本地数据库、报告与附件：</sub>
+
+| 记录（含清空按钮） | 设置 · 模型管理 |
+| --- | --- |
+| ![记录页](docs/截图-0.2-记录页.png) | ![设置 · 模型管理](docs/截图-0.2-设置-模型管理.png) |
 
 ## 为什么做这个
 
@@ -48,7 +52,7 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 - **带理由的判定**：每个检查点带判定、理由、依据与置信度；任一检查点不通过 → 总判定不通过，全部通过 → 通过，其余 → 存疑。
 - **图片 / 音频 / 视频**：图片按可配置长边缩放；视频走抽帧，或对支持的模型（LFM3-Omni-2B，≤20 秒）原生直喂（含声音）；模型不能直听音频时可用 `whisper-cli` 转写。
 - **模型管理**：模型清单在 [`Resources/model_link.json`](Resources/model_link.json) 里写清字节数与 SHA-256；启动时自检，缺失可在设置页或 MCP 一键下载，支持断点续传与多源回退（豆包 CDN → ModelScope → HuggingFace）。
-- **人和 Agent 同一个库**：界面手动跑的和 MCP / CLI 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）。
+- **人和 Agent 同一个库**：界面手动跑的和 MCP / CLI 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）；记录页「清空记录」可一次清空本地数据库、报告与附件副本。
 - **零系统权限要求**：VouchLens 自己不做录屏、不占麦克风，只读你传进来的证据文件。
 - **完全同步线程模型**：不引入 async 运行时；引擎按需启动、退出时清理，后台不常驻。
 
@@ -217,11 +221,10 @@ python3 bench/run_bench.py --model qwen3-vl-4b
 ## 文档
 
 - 索引：[docs/README.md](docs/README.md)
-- [0.2.0 更新说明](docs/0.2.0-更新说明.md)（Rust + Slint 三平台原生迁移）
+- [0.2.1 更新说明](docs/0.2.1-更新说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
 - [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
-- [模块接口契约](docs/模块接口契约.md)（Swift 旧版契约，数据模型与协议仍适用）
-- [0.0.1 验证报告](docs/0.0.1-验证报告.md) · [0.0.2 更新说明](docs/0.0.2-更新说明.md) · [0.0.3 更新说明](docs/0.0.3-更新说明.md)
-- [界面重构方案](docs/VouchLens界面重构方案.md) · [界面预览 HTML](docs/界面预览.html)
+- [基准评测](bench/README.md) · [发布与曝光清单](docs/launch-checklist.md)
+- 完整变更历史见 [CHANGELOG.md](CHANGELOG.md)
 
 ## 参与贡献
 

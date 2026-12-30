@@ -14,11 +14,15 @@
 
 **Since v0.2 the project is a native Rust + Slint application: one codebase builds for macOS, Windows, and Linux with zero WebView and no Electron/Tauri runtime.** The desktop binary is ~11 MB; CLI and MCP bridge are ~2 MB each.
 
-[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.0 notes](docs/0.2.0-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
+[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.1 notes](docs/0.2.1-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
 
-![VouchLens main window (v0.0.1 SwiftUI build)](docs/截图-0.0.1-主窗口.png)
+![VouchLens main window (v0.2.1, native Rust + Slint UI)](docs/截图-0.2-主窗口.png)
 
-<sub>Screenshot is from v0.0.1 (SwiftUI); v0.2 keeps the same layout and information architecture in native Slint.</sub>
+<sub>Actual v0.2.1 build. The History page can wipe the local database, reports, and attachment copies in one click:</sub>
+
+| History (with Clear button) | Settings · Models |
+| --- | --- |
+| ![History](docs/截图-0.2-记录页.png) | ![Settings · Models](docs/截图-0.2-设置-模型管理.png) |
 
 ## Why
 
@@ -217,11 +221,10 @@ Each case's runId, verdict, reasons, and duration are written to `bench/results/
 ## Documentation
 
 - Index: [docs/README.md](docs/README.md)
-- [v0.2.0 release notes](docs/0.2.0-更新说明.md) (Rust + Slint three-platform migration)
+- [v0.2.1 release notes](docs/0.2.1-更新说明.md) (Rust + Slint three-platform app, clear history, refreshed UI assets)
 - [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md)
-- [Module contracts](docs/模块接口契约.md) (Swift-era contracts; data model and protocol still apply)
-- [0.0.1 verification report](docs/0.0.1-验证报告.md) · [0.0.2 notes](docs/0.0.2-更新说明.md) · [0.0.3 notes](docs/0.0.3-更新说明.md)
-- [UI redesign notes](docs/VouchLens界面重构方案.md) · [HTML UI preview](docs/界面预览.html)
+- [Benchmark](bench/README.md) · [Launch checklist](docs/launch-checklist.md)
+- Full history: [CHANGELOG.md](CHANGELOG.md)
 
 ## Contributing
 

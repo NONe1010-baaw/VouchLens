@@ -179,6 +179,24 @@ impl Coordinator {
 
     pub fn history_runs(&self) -> Vec<TestRun> { self.inner.store.load_runs() }
 
+    /// 清空全部历史记录：SQLite 里的 runs/cases、报告与附件副本、内存中的运行记录。
+    pub fn clear_history(&self) -> Result<usize, String> {
+        {
+            let q = self.inner.queue.lock().unwrap();
+            if q.active.is_some() || !q.jobs.is_empty() {
+                return Err("有判定正在运行或排队，完成后再清理".into());
+            }
+        }
+        let n = self.inner.store.clear_runs()?;
+        for dir in [crate::paths::runs_dir(), crate::paths::attachments_dir()] {
+            if dir.exists() { let _ = std::fs::remove_dir_all(&dir); }
+            let _ = std::fs::create_dir_all(&dir);
+        }
+        self.inner.live.lock().unwrap().clear();
+        self.inner.cancel_flags.lock().unwrap().clear();
+        Ok(n)
+    }
+
     /// 退出：取消当前任务、停引擎、等后台线程结束。
     pub fn shutdown(&self) {
         {

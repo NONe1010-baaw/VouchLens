@@ -12,7 +12,7 @@ fi
 
 "$CLI" run \
   --model qwen3-vl-4b \
-  --title "demo: main window" \
-  --expect "左侧边栏包含「测试」和「记录」两个导航项，主区域显示「期望结果」输入框和「开始判定」按钮。" \
-  --image "docs/截图-0.0.1-主窗口.png" \
+  --title "demo: 0.2.1 main window" \
+  --expect "1. 左侧边栏包含「测试」「记录」「设置」三个导航项\n2. 左侧底部显示版本号 v0.2.1" \
+  --image "docs/截图-0.2-主窗口.png" \
   --json

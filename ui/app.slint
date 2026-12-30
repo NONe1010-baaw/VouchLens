@@ -83,9 +83,13 @@ component Pill inherits Rectangle {
     background: root.tone.transparentize(0.16);
     label := Text {
         text: root.text;
-        color: root.tone;
+        color: #ffffff;
         font-size: 11px;
         font-weight: 700;
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -287,6 +291,7 @@ export component AppWindow inherits Window {
     in-out property <[FileRow]> files;
     in-out property <[HistRow]> history;
     in-out property <bool> history-empty: true;
+    in-out property <string> history-note: "";
     in-out property <int> selected-history: -1;
     in-out property <[ModelRow]> models;
     in-out property <string> download-status: "";
@@ -297,6 +302,7 @@ export component AppWindow inherits Window {
     in-out property <string> set-whisper-model: "~/models/asr/whisper/ggml-large-v3-turbo.bin";
     in-out property <string> ai-config: "";
     in-out property <string> storage-info: "";
+    in-out property <string> footer-version: "v0.2.1 · Rust + Slint";
 
     callback start_clicked();
     callback cancel_clicked();
@@ -305,6 +311,7 @@ export component AppWindow inherits Window {
     callback cycle_model_clicked();
     callback nav_clicked(int);
     callback select_history_clicked(int);
+    callback clear_history_clicked();
     callback download_model_clicked(string);
     callback save_settings_clicked(string, string, string, string);
     callback refresh_models_clicked();
@@ -341,7 +348,7 @@ export component AppWindow inherits Window {
                     height: 1px; background: Theme.border;
                 }
                 Text { text: root.engine-status; color: root.engine-ready ? Theme.good : Theme.muted; font-size: 11px; wrap: word-wrap; }
-                Text { text: "v0.1.0 · Rust + Slint"; color: Theme.muted; font-size: 10px; }
+                Text { text: root.footer-version; color: Theme.muted; font-size: 10px; overflow: elide; }
             }
         }
 
@@ -410,7 +417,7 @@ export component AppWindow inherits Window {
 
                         HorizontalLayout {
                             spacing: 10px;
-                            ActionButton { label: root.model-label + "  ⇄"; width: 190px; clicked => { root.cycle_model_clicked(); } }
+                            ActionButton { label: root.model-label + " · 切换"; width: 190px; clicked => { root.cycle_model_clicked(); } }
                             Text { text: root.model-hint; color: root.model-ready ? Theme.muted : Theme.warn; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
                         }
                         if root.progress-text != "" : Text { text: root.progress-text; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
@@ -457,8 +464,19 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         padding: 16px;
                         spacing: 8px;
-                        Text { text: "判定记录"; color: Theme.text; font-size: 19px; font-weight: 700; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: "判定记录"; color: Theme.text; font-size: 19px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                            ActionButton {
+                                label: "清空记录";
+                                width: 92px;
+                                height: 30px;
+                                enabled: !root.history-empty && !root.running;
+                                clicked => { root.clear_history_clicked(); }
+                            }
+                        }
                         Text { text: root.history.length + " 条记录（新的在前）"; color: Theme.muted; font-size: 11px; }
+                        if root.history-note != "" : Text { text: root.history-note; color: Theme.good; font-size: 11px; wrap: word-wrap; }
                         if root.history-empty : Text {
                             text: "还没有历史记录";
                             color: Theme.muted;

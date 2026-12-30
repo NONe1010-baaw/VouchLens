@@ -243,6 +243,7 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
         download_was_active: None,
         last_engine_check: Instant::now() - Duration::from_secs(10),
     }));
+    app.set_footer_version(format!("v{} · Rust + Slint · 三平台", vouchlens::APP_VERSION).into());
     app.set_ai_config(build_ai_config().into());
     {
         let mut st = state.borrow_mut();
@@ -253,6 +254,30 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
         reload_history(&app, &mut st);
         app.set_engine_status("引擎：未启动（按需加载）".into());
         app.set_toast("".into());
+    }
+    // 可选：直接以指定页启动（用于自动化截图 / 界面验收）
+    if let Some(page) = std::env::var("VOUCHLENS_START_PAGE").ok().and_then(|v| v.parse::<i32>().ok()) {
+        if (0..=2).contains(&page) {
+            app.set_current_page(page);
+            if page == 1 {
+                let mut st = state.borrow_mut();
+                reload_history(&app, &mut st);
+                if let Some(idx) = std::env::var("VOUCHLENS_START_HISTORY_INDEX").ok().and_then(|v| v.parse::<usize>().ok()) {
+                    if let Some(run) = st.history.get(idx).cloned() {
+                        st.history_selected = Some(idx);
+                        app.set_selected_history(idx as i32);
+                        populate_result_ui(&app, &run, "");
+                    }
+                }
+            } else if page == 2 {
+                let st = state.borrow();
+                fill_settings_fields(&app, &st);
+                refresh_models_ui(&app, &st);
+                if let Some(tab) = std::env::var("VOUCHLENS_START_SETTINGS_TAB").ok().and_then(|v| v.parse::<i32>().ok()) {
+                    if (0..=2).contains(&tab) { app.set_settings_tab(tab); }
+                }
+            }
+        }
     }
 
     // 开始判定
@@ -368,13 +393,43 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                         app.set_progress_text("".into());
                     }
                 }
-                1 => { reload_history(&app, &mut st); }
+                1 => { reload_history(&app, &mut st); app.set_history_note("".into()); }
                 2 => {
                     fill_settings_fields(&app, &st);
                     refresh_models_ui(&app, &st);
                     app.set_toast("".into());
                 }
                 _ => {}
+            }
+        });
+    }
+    // 清空记录（本地数据库 + 报告/附件副本 + 界面列表）
+    {
+        let state = state.clone();
+        let weak = app.as_weak();
+        app.on_clear_history_clicked(move || {
+            let Some(app) = weak.upgrade() else { return; };
+            let mut st = state.borrow_mut();
+            match st.coord.clear_history() {
+                Ok(n) => {
+                    st.bench_result = None;
+                    st.history_selected = None;
+                    st.current_run = None;
+                    app.set_running(false);
+                    app.set_selected_history(-1);
+                    app.set_result_empty(true);
+                    app.set_result_title("".into());
+                    app.set_result_meta("".into());
+                    app.set_result_verdict("".into());
+                    app.set_result_headline("".into());
+                    app.set_report_path("".into());
+                    app.set_progress_text("".into());
+                    app.set_checkpoints(ModelRc::new(VecModel::from(Vec::<CpRow>::new())));
+                    app.set_evidence(ModelRc::new(VecModel::from(Vec::<EvRow>::new())));
+                    reload_history(&app, &mut st);
+                    app.set_history_note(format!("已清空 {} 条记录（本地数据库、报告与附件）", n).into());
+                }
+                Err(e) => { app.set_history_note(format!("清空失败：{}", e).into()); }
             }
         });
     }

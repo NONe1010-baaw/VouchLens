@@ -46,5 +46,5 @@
   </g>
 
   <rect x="234" y="500" width="812" height="60" rx="14" fill="#0f1c30" stroke="#334155"/>
-  <text x="640" y="538" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="21">macOS 14+ · Apple Silicon · MCP server for AI agents · zero third-party dependencies</text>
+  <text x="640" y="538" text-anchor="middle" fill="#e2e8f0" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="21">macOS · Windows · Linux · Rust + Slint native · MCP server for AI agents</text>
 </svg>

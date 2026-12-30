@@ -1,69 +1,69 @@
 {
   "schema": 1,
-  "description": "Labelled mini benchmark for VouchLens. Each case pairs one real VouchLens UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
+  "description": "Labelled mini benchmark for VouchLens 0.2.1. Each case pairs one real VouchLens 0.2.1 UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
   "cases": [
     {
       "id": "main-01",
-      "image": "docs/截图-0.0.1-主窗口.png",
-      "expectation": "左侧边栏包含「测试」和「记录」两个导航项，主区域显示「期望结果」输入框和「开始判定」按钮。",
+      "image": "docs/截图-0.2-主窗口.png",
+      "expectation": "左侧边栏包含「测试」「记录」「设置」三个导航项，主区域显示「期望结果」输入区域和「开始判定」按钮。",
       "expected": "pass",
-      "note": "主窗口截图里这些元素都在。"
+      "note": "0.2.1 主窗口截图里这些元素都在。"
     },
     {
       "id": "main-02",
-      "image": "docs/截图-0.0.1-主窗口.png",
+      "image": "docs/截图-0.2-主窗口.png",
       "expectation": "界面顶部显示一条绿色的「保存成功」提示横幅。",
       "expected": "fail",
       "note": "主窗口是空状态，没有保存成功横幅。"
     },
     {
       "id": "main-03",
-      "image": "docs/截图-0.0.1-主窗口.png",
+      "image": "docs/截图-0.2-主窗口.png",
       "expectation": "点击「开始判定」按钮后能够成功调用本机模型并返回判定结果。",
       "expected": "uncertain",
       "note": "静态截图无法证明点击后的运行行为，证据不足。"
     },
     {
       "id": "history-04",
-      "image": "docs/截图-0.0.1-记录页.png",
-      "expectation": "右侧选中的记录标题为「MCP 视频判定复测（解析修复）」，总判定为通过，并列出 3 个检查点。",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "右侧选中的记录标题为「示例：模型管理页」，总判定为通过，并显示 1 个检查点。",
       "expected": "pass",
       "note": "记录页截图右侧详情可见。"
     },
     {
       "id": "history-05",
-      "image": "docs/截图-0.0.1-记录页.png",
+      "image": "docs/截图-0.2-记录页.png",
       "expectation": "当前选中的记录总判定为「不通过」。",
       "expected": "fail",
       "note": "选中记录是绿色「通过」。"
     },
     {
       "id": "history-06",
-      "image": "docs/截图-0.0.1-记录页.png",
-      "expectation": "左侧记录列表上显示共 9 条记录。",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "左侧记录列表显示共 2 条记录，并显示「清空记录」按钮。",
       "expected": "pass",
-      "note": "列表标题右侧写着「9 条」。"
+      "note": "列表标题旁可见「2 条记录」和「清空记录」按钮。"
     },
     {
       "id": "settings-07",
-      "image": "docs/截图-0.0.1-设置-模型与权限.png",
-      "expectation": "设置窗口顶部分段包含「模型与权限」「AI 接入」「高级」三项，且 Qwen3-VL-4B、LFM3-Omni-2B、Qwen3.5-4B 三个模型都显示「已就绪」。",
+      "image": "docs/截图-0.2-设置-模型管理.png",
+      "expectation": "设置页顶部分段包含「模型管理」「AI 接入」「高级」，且 Qwen3-VL-4B、LFM3-Omni-2B、Qwen3.5-4B 三个模型都显示「已就绪」。",
       "expected": "pass",
       "note": "设置页截图可见。"
     },
     {
       "id": "settings-08",
-      "image": "docs/截图-0.0.1-设置-模型与权限.png",
-      "expectation": "设置窗口中「AI 接入」分段当前处于选中状态。",
+      "image": "docs/截图-0.2-设置-模型管理.png",
+      "expectation": "设置页当前选中的是「AI 接入」分段。",
       "expected": "fail",
-      "note": "当前选中的是「模型与权限」。"
+      "note": "当前高亮选中的是「模型管理」。"
     },
     {
       "id": "settings-09",
-      "image": "docs/截图-0.0.1-设置-模型与权限.png",
-      "expectation": "在设置页点击「去开启」之后能够成功获得麦克风权限。",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "点击「清空记录」按钮后能够同时清空本地记录并刷新界面列表。",
       "expected": "uncertain",
-      "note": "截图只显示「未授权」状态，无法证明点击后的授权结果。"
+      "note": "静态截图只显示按钮存在，无法证明点击后的清理行为，证据不足。"
     }
   ]
 }

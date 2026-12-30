@@ -1,18 +1,10 @@
-.build/
+# Build output
 build/
-.swiftpm/
-DerivedData/
-Tools/AppIcon.iconset/
-Tools/icon_1024.png
+/target
+**/target/
 .DS_Store
-*.xcuserstate
-xcuserdata/
-*.xcworkspace/
 *.log
 *.part
 .env
 .venv/
 __pycache__/
-# Rust
-/target
-**/target/

@@ -7,16 +7,16 @@ and VouchLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report
 
 > The complete Chinese design document with every JSON schema and example lives in
 > [`VouchLens-MCP操作协议.md`](VouchLens-MCP操作协议.md). This page is a practical English
-> summary of what version 0.0.3 implements.
+> summary of what version 0.2.1 implements (Rust + Slint, macOS / Windows / Linux).
 
 ## Transports
 
 | Entry point | How |
 | --- | --- |
-| **stdio bridge** (recommended) | `VouchLens.app/Contents/MacOS/vouchlens-mcp` — one JSON-RPC message per line. Reads the control token from `~/Library/Application Support/VouchLens/control.json`; starts the app in the background with `open -g` if it is not running and waits for the local port. |
+| **stdio bridge** (recommended) | `vouchlens-mcp` — one JSON-RPC message per line. Reads the control token from `control.json` in the platform data directory; if the app is not running it spawns `vouchlens-app --headless` from the same directory (hidden console on Windows) and waits for the local port. |
 | **Streamable HTTP** | `POST http://127.0.0.1:11436/mcp` with `Authorization: Bearer <token>` from `control.json`. Loopback only. |
 
-Both entries forward to the single app process (`RunCoordinator`), so runs started over
+Both entries forward to the single app process (`Coordinator`), so runs started over
 MCP and runs started from the UI share the same queue, SQLite store and history view.
 
 Protocol versions: **2026-07-28** (stateless: each request carries
@@ -91,8 +91,7 @@ unsupported protocol version.
   queued.
 - No MCP sessions: state is passed explicitly with `runId` / `modelId`.
 - One model download at a time; downloads do not block judging.
-- Runs persist in `~/Library/Application Support/VouchLens/db.sqlite`; a run interrupted by
-  app termination is marked `failed` (`app_terminated`).
+- Runs persist in `db.sqlite` under the platform data directory (`~/Library/Application Support/VouchLens` on macOS, `%APPDATA%\VouchLens` on Windows, `$XDG_DATA_HOME/VouchLens` or `~/.local/share/VouchLens` on Linux); a run interrupted by app termination is marked `failed` (`app_terminated`). The History page **Clear history** button wipes runs, reports, attachment copies, and the UI list together.
 
 ## Security boundaries
 
@@ -115,14 +114,14 @@ unsupported protocol version.
 }
 ```
 
-The same JSON can be copied from **Settings › AI 接入 › 复制配置**.
+Platform paths: macOS `/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`; Windows `<unzipped>\vouchlens-mcp.exe`; Linux `<unzipped>/vouchlens-mcp`. The same JSON is shown in **Settings › AI 接入**.
 
-## Known gaps (0.0.3)
+## Known gaps (0.2.1)
 
 - `notifications/progress` and `prompts` are not implemented; poll with
   `vouchlens_run_wait` / `vouchlens_run_get`.
-- `vouchlens_status` no longer includes a `permissions` object (0.0.2 removed the
-  permission requirement); the older Chinese design doc still shows it in examples.
+- `vouchlens_status` does not include a `permissions` object: VouchLens requests no
+  microphone, screen-recording, or accessibility permissions on any platform.
 
 ## Specification links
 

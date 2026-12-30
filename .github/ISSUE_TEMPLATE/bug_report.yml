@@ -23,19 +23,19 @@ body:
     id: version
     attributes:
       label: VouchLens version
-      placeholder: "0.0.2"
+      placeholder: "0.2.1"
     validations:
       required: true
   - type: input
     id: env
     attributes:
-      label: macOS version / chip / memory
-      placeholder: "macOS 14.x · M2 · 16 GB"
+      label: OS / version / CPU / memory
+      placeholder: "macOS 14.x · Apple Silicon · 16 GB / Windows 11 x64"
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
       label: Logs / runId
-      description: Tail of `~/Library/Logs/VouchLens/engine.log` and the runId if available.
+      description: Engine log tail (macOS `~/Library/Logs/VouchLens/engine.log`, Windows `%LOCALAPPDATA%\VouchLens\logs\engine.log`, Linux `<data dir>/logs/engine.log`) and the runId if available.
       render: text
