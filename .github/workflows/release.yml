@@ -55,12 +55,20 @@ jobs:
           ditto -c -k --keepParent VouchLens.app "$NAME"
           shasum -a 256 "$NAME" > "$NAME.sha256"
 
+      - name: Cache bundled runtime downloads
+        if: runner.os != 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: .runtime-cache
+          key: runtime-${{ matrix.os }}-${{ hashFiles('scripts/fetch_runtime.py') }}
+
       - name: Package Windows binaries
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/vouchlens-app.exe, target/release/vouchlens.exe, target/release/vouchlens-mcp.exe, LICENSE, README.md dist/
+          Copy-Item target/release/vouchlens-app.exe, target/release/vouchlens.exe, target/release/vouchlens-mcp.exe, LICENSE, README.md, THIRD-PARTY-NOTICES.md dist/
+          python scripts/fetch_runtime.py --dest dist/runtime/bin
           $name = "VouchLens-$env:GITHUB_REF_NAME-Windows-x64.zip"
           Compress-Archive -Path dist/* -DestinationPath $name -Force
           (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File -Encoding ascii "$name.sha256"
@@ -71,7 +79,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp target/release/vouchlens-app target/release/vouchlens target/release/vouchlens-mcp LICENSE README.md dist/
+          cp target/release/vouchlens-app target/release/vouchlens target/release/vouchlens-mcp LICENSE README.md THIRD-PARTY-NOTICES.md dist/
+          python3 scripts/fetch_runtime.py --dest dist/runtime/bin
           NAME="VouchLens-${GITHUB_REF_NAME}-Linux-x64.tar.gz"
           tar -C dist -czf "$NAME" .
           sha256sum "$NAME" > "$NAME.sha256"
@@ -106,9 +115,9 @@ jobs:
 
             | 平台 | 文件 | 说明 |
             | --- | --- | --- |
-            | macOS 13+（Apple Silicon） | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications` |
-            | Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含桌面端、CLI、MCP stdio 桥 |
-            | Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app` |
+            | macOS 13+（Apple Silicon） | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`，自带内置运行时 |
+            | Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含桌面端、CLI、MCP stdio 桥与内置运行时 |
+            | Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app`，自带内置运行时 |
 
             **签名说明：** macOS 构建为 ad-hoc 签名、**未经过 Apple 公证**。首次打开请右键 →「打开」，或执行：
 
@@ -116,8 +125,8 @@ jobs:
             xattr -dr com.apple.quarantine /Applications/VouchLens.app
             ```
 
-            **依赖：** 安装包不内置模型。需要本机 `llama-server`（llama.cpp）、`ffmpeg`/`ffprobe`，可选 `whisper-cli`；首次运行后在「设置 → 模型管理」下载 `Qwen3-VL-4B-Instruct`（约 3.1 GB）或把自己的 GGUF 放到 `~/models`。
-            详见仓库 README。
+            **依赖：** 安装包已内置 `llama-server`（llama.cpp）、`ffmpeg`、`ffprobe`，无需另装 Homebrew 或系统依赖；首次运行后在「设置 → 模型管理」点一下下载 `Qwen3-VL-4B-Instruct`（约 3.1 GB），或把自己的 GGUF 放到 `~/models`。`whisper-cli` 仅在使用不支持音频的模型处理音频时为可选项（`lfm3-omni-2b` 可直接听音频）。
+            详见仓库 README 与 `THIRD-PARTY-NOTICES.md`。
           files: |
             artifacts/VouchLens-*.zip
             artifacts/VouchLens-*.zip.sha256

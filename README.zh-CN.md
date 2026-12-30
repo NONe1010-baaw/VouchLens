@@ -14,11 +14,11 @@
 
 **v0.2 起全面迁移到 Rust + Slint 原生实现：同一套代码编译到 macOS、Windows、Linux，零 WebView、无 Electron/Tauri 运行时。** 桌面端体积约 11 MB，CLI 与 MCP 桥各约 2 MB。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.1 更新说明](docs/0.2.1-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
+[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.2 更新说明](docs/0.2.2-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
-![VouchLens 主窗口（v0.2.1，Rust + Slint 原生界面）](docs/截图-0.2-主窗口.png)
+![VouchLens 主窗口（v0.2.2，Rust + Slint 原生界面）](docs/截图-0.2-主窗口.png)
 
-<sub>v0.2.1 实际运行截图。记录页支持一键清空本地数据库、报告与附件：</sub>
+<sub>v0.2.2 实际运行截图。记录页支持一键清空本地数据库、报告与附件：</sub>
 
 | 记录（含清空按钮） | 设置 · 模型管理 |
 | --- | --- |
@@ -60,19 +60,18 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 
 | 平台 | 发布产物 | 说明 |
 | --- | --- | --- |
-| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`；Apple Silicon；源码也可在 Intel Mac 上编译 |
-| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含 `vouchlens-app.exe`、`vouchlens.exe`、`vouchlens-mcp.exe` |
-| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app`；需要 X11 或 Wayland 桌面环境 |
+| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`；Apple Silicon；源码也可在 Intel Mac 上编译（`VOUCHLENS_NO_BUNDLE_RUNTIME=1` 跳过下载内置运行时） |
+| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含 `vouchlens-app.exe`、`vouchlens.exe`、`vouchlens-mcp.exe` 与 `runtime/bin` |
+| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app`，含 `runtime/bin`；需要 X11 或 Wayland 桌面环境 |
 
-运行时依赖（三平台相同）：
+**运行时依赖已内置在发布包里，不用自己另装：**
 
-- [`llama-server`](https://github.com/ggml-org/llama.cpp)（llama.cpp）：macOS `brew install llama.cpp`；Windows / Linux 从 llama.cpp releases 下载后放进 `PATH`
-- `ffmpeg`（含 `ffprobe`）
-- 可选：`whisper-cli` + ggml Whisper 模型（音频转写）
+- `llama-server`（[llama.cpp](https://github.com/ggml-org/llama.cpp) `b13810`，含所需 dylib/DLL/so）
+- `ffmpeg`、`ffprobe`（静态构建）
+- 程序启动时优先使用包内 `runtime/bin`，找不到才回退 `PATH`；也可以在 **设置 › 高级** 填绝对路径覆盖。
+- 可选：`whisper-cli` + ggml Whisper 模型（只在使用不支持音频的模型处理音频时需要；`lfm3-omni-2b` 可直接听音频，不是必装项）。
 
-VouchLens 会按名字在 `PATH`（macOS 另加 `/opt/homebrew/bin`、`/usr/local/bin`、`/opt/local/bin`）里查找 `llama-server`、`ffmpeg`、`whisper-cli`；也可以在 **设置 › 高级** 填绝对路径。
-
-从源码构建还需要 Rust stable 工具链；Linux 需安装 `libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev` 等桌面构建依赖（完整列表见 `.github/workflows/ci.yml`）。
+从源码构建还需要 Rust stable 工具链；`./build.sh`（macOS）会自动运行 `scripts/fetch_runtime.py` 把运行时放进 App 包，Windows/Linux 发布包由工作流调用同一脚本放入 `runtime/bin`。Linux 需安装 `libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev` 等桌面构建依赖（完整列表见 `.github/workflows/ci.yml`）。第三方许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 快速开始
 
@@ -83,9 +82,11 @@ cd VouchLens
 # 编译 release（三平台通用）
 cargo build --release --locked
 
-# macOS：额外组装 VouchLens.app（默认 ad-hoc 签名；需要指定身份用 SIGN_ID="..." ./build.sh）
+# macOS：组装 VouchLens.app 并自动内置 llama-server / ffmpeg / ffprobe
 ./build.sh
 open build/VouchLens.app          # 或：./build.sh --install（拷到 /Applications）
+
+# Windows / Linux 想自行打包运行时：python scripts/fetch_runtime.py --dest <目录>/runtime/bin
 
 # 单元测试
 cargo test --locked
@@ -221,7 +222,7 @@ python3 bench/run_bench.py --model qwen3-vl-4b
 ## 文档
 
 - 索引：[docs/README.md](docs/README.md)
-- [0.2.1 更新说明](docs/0.2.1-更新说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
+- [0.2.2 更新说明](docs/0.2.2-更新说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
 - [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
 - [基准评测](bench/README.md) · [发布与曝光清单](docs/launch-checklist.md)
 - 完整变更历史见 [CHANGELOG.md](CHANGELOG.md)

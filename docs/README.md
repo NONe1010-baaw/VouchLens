@@ -1,17 +1,18 @@
 # VouchLens documentation
 
-VouchLens 0.2.1 is a native Rust + Slint application for macOS, Windows, and Linux.
+VouchLens 0.2.2 is a native Rust + Slint application for macOS, Windows, and Linux.
 
 | Document | Language | What it covers |
 | --- | --- | --- |
 | [0.2.1 更新说明](0.2.1-更新说明.md) | ZH | Rust + Slint 0.2.1, clear-history, refreshed screenshots and docs |
+| [0.2.2 更新说明](0.2.2-更新说明.md) | ZH | Bundled llama-server / ffmpeg / ffprobe runtime, three-platform packaging |
 | [MCP protocol — English reference](mcp-protocol.en.md) | EN | Transports, 9 tools, verdict shape, errors, concurrency, security, client config |
 | [MCP 操作协议](VouchLens-MCP操作协议.md) | ZH | Full design spec: schemas, examples, verification plan |
 | [基准评测](../bench/README.md) | EN | 9-case labelled mini benchmark and harness |
 | [Agent usage examples](../examples/agent-usage.md) | EN | Minimal MCP judge loop and practical tips |
 | [发布与曝光清单](launch-checklist.md) | ZH | Repository metadata, release steps, launch channels |
 
-Screenshots (real 0.2.1 UI, clean demo data only):
+Screenshots (real 0.2.2 UI, clean demo data only):
 
 - `截图-0.2-主窗口.png` — Test page
 - `截图-0.2-记录页.png` — History & result detail, including the Clear history button

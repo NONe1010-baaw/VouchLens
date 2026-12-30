@@ -15,6 +15,15 @@ pub fn resolve_tool(name: &str) -> Option<String> {
         for e in pathext.split(';') { if !e.trim().is_empty() { v.push(e.trim().to_lowercase()); } }
         v
     } else { vec![String::new()] };
+    // 1) 随发布包内置的运行时优先，避免要求用户单独安装 llama-server / ffmpeg。
+    if let Some(bin_dir) = crate::paths::runtime_bin_dir() {
+        for ext in &exts {
+            let fname = if ext.is_empty() { name.to_string() } else { format!("{}{}", name, ext) };
+            let cand = bin_dir.join(&fname);
+            if is_executable(&cand) { return Some(cand.to_string_lossy().into_owned()); }
+        }
+    }
+    // 2) PATH
     let path_var = std::env::var_os("PATH")?;
     for dir in std::env::split_paths(&path_var) {
         for ext in &exts {
@@ -41,6 +50,7 @@ pub fn is_executable(p: &Path) -> bool {
 /// 给子进程补 PATH：确保 ffmpeg 目录、常见包管理器目录在前，且 PATH 用平台分隔符。
 pub fn enriched_path(ffmpeg: &str) -> String {
     let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(bin_dir) = crate::paths::runtime_bin_dir() { dirs.push(bin_dir); }
     if let Some(bin) = resolve_tool(ffmpeg) {
         if let Some(d) = PathBuf::from(bin).parent() { dirs.push(d.to_path_buf()); }
     }

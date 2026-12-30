@@ -55,6 +55,34 @@ pub fn attachments_dir() -> PathBuf { support_dir().join("attachments") }
 pub fn control_file() -> PathBuf { support_dir().join("control.json") }
 pub fn engine_pid_file() -> PathBuf { support_dir().join("engine.pid") }
 pub fn settings_file() -> PathBuf { support_dir().join("settings.json") }
+/// 随应用/发布包内置的运行时目录（llama-server、ffmpeg、ffprobe 等）。
+/// 优先级：VOUCHLENS_RUNTIME_DIR 环境变量 > macOS App 的 Contents/Resources/runtime/bin
+/// > 可执行文件同级或上级的 runtime/bin。
+pub fn runtime_bin_dir() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("VOUCHLENS_RUNTIME_DIR") {
+        let p = p.trim();
+        if !p.is_empty() {
+            let base = PathBuf::from(p);
+            for c in [base.join("bin"), base.clone()] {
+                if c.is_dir() { return std::fs::canonicalize(&c).ok().or(Some(c)); }
+            }
+        }
+    }
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    #[cfg(target_os = "macos")]
+    candidates.push(dir.join("../Resources/runtime/bin"));
+    candidates.push(dir.join("runtime").join("bin"));
+    if let Some(parent) = dir.parent() { candidates.push(parent.join("runtime").join("bin")); }
+    #[cfg(target_os = "macos")]
+    candidates.push(dir.join("../Resources/runtime"));
+    for c in candidates {
+        if c.is_dir() { return std::fs::canonicalize(&c).ok().or(Some(c)); }
+    }
+    None
+}
+
 pub fn temp_dir() -> PathBuf {
     let d = std::env::temp_dir().join("vouchlens");
     let _ = std::fs::create_dir_all(&d);

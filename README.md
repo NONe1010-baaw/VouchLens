@@ -14,11 +14,11 @@
 
 **Since v0.2 the project is a native Rust + Slint application: one codebase builds for macOS, Windows, and Linux with zero WebView and no Electron/Tauri runtime.** The desktop binary is ~11 MB; CLI and MCP bridge are ~2 MB each.
 
-[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.1 notes](docs/0.2.1-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
+[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.2 notes](docs/0.2.2-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
 
-![VouchLens main window (v0.2.1, native Rust + Slint UI)](docs/截图-0.2-主窗口.png)
+![VouchLens main window (v0.2.2, native Rust + Slint UI)](docs/截图-0.2-主窗口.png)
 
-<sub>Actual v0.2.1 build. The History page can wipe the local database, reports, and attachment copies in one click:</sub>
+<sub>Actual v0.2.2 build. The History page can wipe the local database, reports, and attachment copies in one click:</sub>
 
 | History (with Clear button) | Settings · Models |
 | --- | --- |
@@ -60,19 +60,18 @@ Typical loop: agent changes code → captures a screenshot or records the flow �
 
 | Platform | Release artifact | Notes |
 | --- | --- | --- |
-| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | Unzip and move `VouchLens.app` to `/Applications`; Apple Silicon; also builds from source on Intel Macs |
-| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | Unzip and run; includes `vouchlens-app.exe`, `vouchlens.exe`, `vouchlens-mcp.exe` |
-| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | Unzip and run `./vouchlens-app`; requires an X11 or Wayland desktop |
+| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | Unzip and move `VouchLens.app` to `/Applications`; Apple Silicon; source also builds on Intel Macs with `VOUCHLENS_NO_BUNDLE_RUNTIME=1` |
+| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | Unzip and run; includes `vouchlens-app.exe`, `vouchlens.exe`, `vouchlens-mcp.exe`, and `runtime/bin` |
+| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | Unzip and run `./vouchlens-app`; includes `runtime/bin`; requires an X11 or Wayland desktop |
 
-Runtime dependencies (same on all three platforms):
+**Runtime dependencies are bundled in the release packages — no separate installation needed:**
 
-- [`llama-server`](https://github.com/ggml-org/llama.cpp): macOS `brew install llama.cpp`; on Windows/Linux download from llama.cpp releases and add it to `PATH`
-- `ffmpeg` (including `ffprobe`)
-- Optional: `whisper-cli` + a ggml Whisper model for audio transcription
+- `llama-server` ([llama.cpp](https://github.com/ggml-org/llama.cpp) `b13810`, with required dylibs/DLLs/so files)
+- `ffmpeg` and `ffprobe` (static builds)
+- The app looks in its bundled `runtime/bin` first and falls back to `PATH`; absolute overrides are available in **Settings › Advanced**.
+- Optional: `whisper-cli` + ggml Whisper model (only needed for audio with a model that cannot hear audio; `lfm3-omni-2b` listens natively).
 
-VouchLens resolves `llama-server`, `ffmpeg`, and `whisper-cli` by name from `PATH` (plus `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin` on macOS), or use absolute paths in **Settings › Advanced**.
-
-Building from source needs a stable Rust toolchain. On Linux install the desktop build dependencies (`libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev`, full list in `.github/workflows/ci.yml`).
+Building from source needs a stable Rust toolchain. `./build.sh` (macOS) runs `scripts/fetch_runtime.py` automatically to place the runtime inside the app bundle; the Windows/Linux release workflows run the same script into `runtime/bin`. On Linux install desktop build dependencies (`libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev`, full list in `.github/workflows/ci.yml`). Third-party licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Quick start
 
@@ -83,9 +82,11 @@ cd VouchLens
 # Release build (all platforms)
 cargo build --release --locked
 
-# macOS only: assemble VouchLens.app (ad-hoc signed by default; set SIGN_ID="..." for a real identity)
+# macOS: assemble VouchLens.app and bundle llama-server / ffmpeg / ffprobe automatically
 ./build.sh
 open build/VouchLens.app          # or: ./build.sh --install (copies to /Applications)
+
+# Windows / Linux manual packaging: python scripts/fetch_runtime.py --dest <dir>/runtime/bin
 
 # Unit tests
 cargo test --locked
@@ -221,7 +222,7 @@ Each case's runId, verdict, reasons, and duration are written to `bench/results/
 ## Documentation
 
 - Index: [docs/README.md](docs/README.md)
-- [v0.2.1 release notes](docs/0.2.1-更新说明.md) (Rust + Slint three-platform app, clear history, refreshed UI assets)
+- [v0.2.2 release notes](docs/0.2.2-更新说明.md) (Rust + Slint three-platform app, clear history, refreshed UI assets)
 - [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md)
 - [Benchmark](bench/README.md) · [Launch checklist](docs/launch-checklist.md)
 - Full history: [CHANGELOG.md](CHANGELOG.md)

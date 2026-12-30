@@ -17,7 +17,7 @@ pub mod coordinator;
 pub mod mcp;
 pub mod control;
 
-pub const APP_VERSION: &str = "0.2.1";
+pub const APP_VERSION: &str = "0.2.2";
 pub const APP_NAME: &str = "VouchLens";
 pub const BUNDLE_ID: &str = "com.vouchlens.desktop";
 pub const CONTROL_PORT: u16 = 11436;

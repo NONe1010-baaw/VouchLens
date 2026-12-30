@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "description": "Labelled mini benchmark for VouchLens 0.2.1. Each case pairs one real VouchLens 0.2.1 UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
+  "description": "Labelled mini benchmark for VouchLens 0.2.2. Each case pairs one real VouchLens 0.2.2 UI screenshot (from docs/) with an expectation whose ground-truth verdict is obvious to a human. Evidence is static images only, so cases about click/action outcomes are labelled 'uncertain' on purpose.",
   "cases": [
     {
       "id": "main-01",
       "image": "docs/截图-0.2-主窗口.png",
       "expectation": "左侧边栏包含「测试」「记录」「设置」三个导航项，主区域显示「期望结果」输入区域和「开始判定」按钮。",
       "expected": "pass",
-      "note": "0.2.1 主窗口截图里这些元素都在。"
+      "note": "0.2.2 主窗口截图里这些元素都在。"
     },
     {
       "id": "main-02",
@@ -26,7 +26,7 @@
     {
       "id": "history-04",
       "image": "docs/截图-0.2-记录页.png",
-      "expectation": "右侧选中的记录标题为「示例：模型管理页」，总判定为通过，并显示 1 个检查点。",
+      "expectation": "右侧选中的记录标题为「记录页 1：主窗口视觉验收」，总判定为通过，并显示 2 个检查点。",
       "expected": "pass",
       "note": "记录页截图右侧详情可见。"
     },
@@ -40,9 +40,9 @@
     {
       "id": "history-06",
       "image": "docs/截图-0.2-记录页.png",
-      "expectation": "左侧记录列表显示共 2 条记录，并显示「清空记录」按钮。",
+      "expectation": "左侧记录列表显示共 1 条记录，并显示「清空记录」按钮。",
       "expected": "pass",
-      "note": "列表标题旁可见「2 条记录」和「清空记录」按钮。"
+      "note": "列表标题旁可见「1 条记录」和「清空记录」按钮。"
     },
     {
       "id": "settings-07",

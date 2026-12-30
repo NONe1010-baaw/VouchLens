@@ -7,7 +7,7 @@ and VouchLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report
 
 > The complete Chinese design document with every JSON schema and example lives in
 > [`VouchLens-MCP操作协议.md`](VouchLens-MCP操作协议.md). This page is a practical English
-> summary of what version 0.2.1 implements (Rust + Slint, macOS / Windows / Linux).
+> summary of what version 0.2.2 implements (Rust + Slint, macOS / Windows / Linux).
 
 ## Transports
 
@@ -116,7 +116,7 @@ unsupported protocol version.
 
 Platform paths: macOS `/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`; Windows `<unzipped>\vouchlens-mcp.exe`; Linux `<unzipped>/vouchlens-mcp`. The same JSON is shown in **Settings › AI 接入**.
 
-## Known gaps (0.2.1)
+## Known gaps (0.2.2)
 
 - `notifications/progress` and `prompts` are not implemented; poll with
   `vouchlens_run_wait` / `vouchlens_run_get`.

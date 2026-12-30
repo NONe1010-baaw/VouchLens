@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — 2026-12-30
+
+- **Bundled runtime** — release packages now ship `llama-server` (llama.cpp `b13810`), `ffmpeg`, and `ffprobe` with their shared libraries; users no longer install them separately.
+- **Runtime lookup** — the app prefers its bundled `runtime/bin` (`VouchLens.app/Contents/Resources/runtime/bin` on macOS, next to the executable on Windows/Linux) before `PATH`; explicit paths in Settings still override.
+- **Packaging** — new `scripts/fetch_runtime.py` downloads, caches, verifies SHA-256, and stages runtime binaries for macOS arm64, Windows x64, and Linux x64; `build.sh` and the Windows/Linux CI + Release workflows call it.
+- **Licenses** — added `THIRD-PARTY-NOTICES.md` and `Resources/licenses/` (GPL-3.0, llama.cpp MIT).
+- **Tests** — added `tests/runtime_lookup.rs`.
+- **Docs/screenshots** — README (EN/ZH), MCP docs, screenshots, launch checklist, demo script, and benchmark refreshed for 0.2.2. Models are still downloaded in-app (about 3.1 GB); `whisper-cli` stays optional.
+
 ## 0.2.1 — 2026-12-30
 
 - **History page: Clear history button** — one click wipes the local SQLite `runs`/`cases` tables,

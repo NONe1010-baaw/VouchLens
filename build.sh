@@ -18,6 +18,16 @@ cp target/release/vouchlens-mcp "$APP/Contents/MacOS/vouchlens-mcp"
 cp target/release/vouchlens "$APP/Contents/MacOS/vouchlens"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"
+mkdir -p "$APP/Contents/Resources/licenses"
+cp Resources/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true
+
+if [ "${VOUCHLENS_NO_BUNDLE_RUNTIME:-0}" = "1" ]; then
+  echo "▸ 跳过内置运行时（VOUCHLENS_NO_BUNDLE_RUNTIME=1）"
+else
+  echo "▸ 内置运行时（llama-server / ffmpeg / ffprobe）"
+  python3 scripts/fetch_runtime.py --dest "$APP/Contents/Resources/runtime/bin"
+fi
 
 xattr -cr "$APP"
 

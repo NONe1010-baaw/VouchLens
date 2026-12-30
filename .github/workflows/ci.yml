@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is built and verified on the maintainer Mac (see docs/0.2.0-更新说明.md);
+        # macOS is built and verified on the maintainer Mac (see docs/0.2.2-更新说明.md);
         # hosted macos-15 runners were unavailable for this repository, so CI runs Windows + Linux.
         os: [windows-latest, ubuntu-22.04]
     steps:
@@ -64,13 +64,32 @@ jobs:
       - name: Build release binaries
         run: cargo build --release --locked
 
+      - name: Cache bundled runtime downloads
+        uses: actions/cache@v4
+        with:
+          path: .runtime-cache
+          key: runtime-${{ matrix.os }}-${{ hashFiles('scripts/fetch_runtime.py') }}
+
+      - name: Stage bundled runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          python scripts/fetch_runtime.py --dest dist/runtime/bin
+
+      - name: Stage bundled runtime
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p dist
+          python3 scripts/fetch_runtime.py --dest dist/runtime/bin
 
       - name: Package Windows binaries
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/vouchlens-app.exe, target/release/vouchlens.exe, target/release/vouchlens-mcp.exe, LICENSE, README.md dist/
+          Copy-Item target/release/vouchlens-app.exe, target/release/vouchlens.exe, target/release/vouchlens-mcp.exe, LICENSE, README.md, THIRD-PARTY-NOTICES.md dist/
           Compress-Archive -Path dist/* -DestinationPath VouchLens-windows-x64.zip -Force
 
       - name: Package Linux binaries
@@ -78,7 +97,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/release/vouchlens-app target/release/vouchlens target/release/vouchlens-mcp LICENSE README.md dist/
+          cp target/release/vouchlens-app target/release/vouchlens target/release/vouchlens-mcp LICENSE README.md THIRD-PARTY-NOTICES.md dist/
           tar -C dist -czf VouchLens-linux-x64.tar.gz .
 
       - name: Upload build artifacts

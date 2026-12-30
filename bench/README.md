@@ -1,7 +1,7 @@
 # VouchLens mini benchmark
 
 A small, honest sanity benchmark for the judge itself: 9 labelled cases built from
-VouchLens 0.2.1's own UI screenshots (`docs/截图-0.2-*.png`), covering all three verdicts:
+VouchLens 0.2.2's own UI screenshots (`docs/截图-0.2-*.png`), covering all three verdicts:
 
 - **pass** (4): things visibly present in the screenshot
 - **fail** (3): expectations visibly contradicted by the screenshot
@@ -25,9 +25,13 @@ runId, duration, verdict and reason for every case.
 
 ## Recorded results
 
-| Model | Date | Overall | pass | fail | uncertain | File |
-| --- | --- | --- | --- | --- | --- | --- |
-| `qwen3-vl-4b` | 2026-12-30 | **8/9** | 4/4 | 2/3 | 2/2 | `results/20261230-140216-qwen3-vl-4b.md` |
+| Model | Date | Build | Overall | pass | fail | uncertain | File |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3-vl-4b` | 2026-12-30 | 0.2.1 screenshots | **8/9** | 4/4 | 2/3 | 2/2 | `results/20261230-140216-qwen3-vl-4b.md` |
+
+> The 0.2.2 screenshot refresh only changes the footer version and demo history record; the
+> recorded 8/9 run above was on the pre-refresh images and has not been re-run yet
+> (running the 4B vision model needs more memory than the 1.8 GB budget currently allowed).
 
 ### What the miss was
 

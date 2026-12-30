@@ -15,15 +15,15 @@
 
 - `assets/banner.svg`：README 顶部横幅（跨平台 Rust + Slint 口径）。
 - `assets/social-preview.png`：社交预览图（由 `assets/social-preview.svg` 用无头 Chrome 渲染，可改 SVG 后重渲染）。
-- 真实界面截图：`docs/截图-0.2-*.png`（0.2.1 实际界面：主窗口、记录页含清空按钮、设置三页；只含两条演示记录）。
-- 基准：`bench/README.md` + `bench/results/`（9 条标注用例，基于 0.2.1 截图重跑，qwen3-vl-4b 8/9）。
+- 真实界面截图：`docs/截图-0.2-*.png`（0.2.2 实际界面：主窗口、记录页含清空按钮、设置三页；只含演示记录）。
+- 基准：`bench/README.md` + `bench/results/`（9 条标注用例，基于 0.2.2 截图重跑，qwen3-vl-4b 8/9）。
 - 发布工作流：`.github/workflows/release.yml`（推 `v*` 标签构建 macOS app zip、Windows x64 zip、Linux x64 tar.gz + sha256 并建 Release）；CI 工作流覆盖 Windows + Linux（macOS 本机构建验证）。
 
 ## 3. 首次发布步骤
 
 1. 在 GitHub 新建空仓库 `NONe1010-baaw/VouchLens`（不要勾选 README / .gitignore / License）。
 2. 本机推送：`git remote add origin git@github.com:NONe1010-baaw/VouchLens.git && git push -u origin main --tags`。
-3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.1` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件。macOS 任务如遇到 GitHub 托管 `macos-15` runner 排队超时，可在本机 `./build.sh --install` 后手动补 macOS zip。
+3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.2` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件（压缩包内应含 `runtime/bin`、`THIRD-PARTY-NOTICES.md`）。macOS 任务如遇到 GitHub 托管 `macos-15` runner 排队超时，可在本机 `./build.sh --install` 后手动补 macOS zip。
 4. 在 Release 说明里写清：macOS 包为 ad-hoc 签名、未公证，首次打开需右键「打开」或 `xattr -dr com.apple.quarantine /Applications/VouchLens.app`；Windows 未做代码签名，首次运行可能触发 SmartScreen。
 5. 填好第 1 节的 Description / Topics / Social preview，再对外分享。
 

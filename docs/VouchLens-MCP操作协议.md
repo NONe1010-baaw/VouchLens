@@ -1,4 +1,4 @@
-# VouchLens MCP 操作协议（0.2.1）
+# VouchLens MCP 操作协议（0.2.2）
 
 VouchLens 是 **AI 软件验收的判定器**：AI 测试代理负责操作被测软件、产出证据；VouchLens 用本机 ≤4B 多模态模型对证据逐检查点给出 **通过 / 不通过 / 存疑** 与报告。界面手动判定与 MCP / CLI 判定共用同一个 SQLite 库与记录页。
 
