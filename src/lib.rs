@@ -1,0 +1,23 @@
+pub mod models;
+pub mod paths;
+pub mod settings;
+pub mod catalog;
+pub mod store;
+pub mod checkpoint;
+pub mod prompts;
+pub mod verdict;
+pub mod tools;
+pub mod llama;
+pub mod media;
+pub mod whisper;
+pub mod engine;
+pub mod runner;
+pub mod downloader;
+pub mod coordinator;
+pub mod mcp;
+pub mod control;
+
+pub const APP_VERSION: &str = "0.2.0";
+pub const APP_NAME: &str = "VouchLens";
+pub const BUNDLE_ID: &str = "com.vouchlens.desktop";
+pub const CONTROL_PORT: u16 = 11436;

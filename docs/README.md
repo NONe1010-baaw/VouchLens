@@ -1,10 +1,10 @@
 # VouchLens documentation
 
-Most original design docs are written in Chinese; a short English reference is available
-for the protocol.
+The project moved to Rust + Slint in v0.2.0; older design documents below were written for the SwiftUI 0.0.x line and remain for historical/reference purposes.
 
 | Document | Language | What it covers |
 | --- | --- | --- |
+| [0.2.0 更新说明](0.2.0-更新说明.md) | ZH | Rust + Slint native rewrite, three-platform CI/release, verification record |
 | [MCP protocol — English reference](mcp-protocol.en.md) | EN | Transports, 9 tools, verdict shape, errors, concurrency, security, client config |
 | [MCP 操作协议](VouchLens-MCP操作协议.md) | ZH | Full design spec: schemas, examples, verification plan |
 | [模块接口契约](模块接口契约.md) | ZH | Module boundaries, types and contracts between targets |

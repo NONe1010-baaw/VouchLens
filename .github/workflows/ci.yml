@@ -11,22 +11,88 @@ concurrency:
 
 jobs:
   build-and-test:
-    # macos-15 ships Xcode 16 / Swift 6, which Package.swift (swift-tools-version:6.0) needs.
-    runs-on: macos-15
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest, ubuntu-22.04]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show toolchain
-        run: swift --version && xcodebuild -version
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
 
-      - name: Check build script syntax
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-image0-dev libxcb-randr0-dev \
+            libxcb-xinerama0-dev libxcb-xkb-dev libdbus-1-dev
+
+      - name: Show toolchain
+        shell: bash
+        run: rustc --version && cargo --version
+
+      - name: Check shell scripts
+        if: runner.os != 'Windows'
+        shell: bash
         run: bash -n build.sh && bash -n demo.sh
 
-      - name: Build all targets
-        run: swift build --disable-sandbox
+      - name: Build
+        run: cargo build --locked --all-targets
 
-      - name: Run unit tests
-        run: swift test --disable-sandbox
+      - name: Test
+        run: cargo test --locked
 
-      - name: Assemble app bundle
-        run: ./build.sh
+      - name: Smoke test CLI help and model catalog
+        shell: bash
+        run: |
+          cargo run --quiet --locked --bin vouchlens -- --help
+          cargo run --quiet --locked --bin vouchlens -- models
+
+      - name: Build release binaries
+        run: cargo build --release --locked
+
+      - name: Assemble macOS app bundle and smoke test
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ./build.sh
+          test -x build/VouchLens.app/Contents/MacOS/vouchlens-app
+          test -x build/VouchLens.app/Contents/MacOS/vouchlens-mcp
+          ./build/VouchLens.app/Contents/MacOS/vouchlens --help >/dev/null
+
+      - name: Package Windows binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/vouchlens-app.exe, target/release/vouchlens.exe, target/release/vouchlens-mcp.exe, LICENSE, README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath VouchLens-windows-x64.zip -Force
+
+      - name: Package Linux binaries
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/vouchlens-app target/release/vouchlens target/release/vouchlens-mcp LICENSE README.md dist/
+          tar -C dist -czf VouchLens-linux-x64.tar.gz .
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vouchlens-${{ runner.os }}
+          path: |
+            VouchLens-windows-x64.zip
+            VouchLens-linux-x64.tar.gz
+            build/VouchLens.app
+          if-no-files-found: ignore

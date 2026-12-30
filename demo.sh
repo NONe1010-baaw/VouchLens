@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # VouchLens 60-second demo: one real judgement on a screenshot bundled with the repo.
-# Requires: ./build.sh has been run (or `swift build -c release`) and the qwen3-vl-4b model is downloaded.
+# Requires: `cargo build --release` (or ./build.sh) and the qwen3-vl-4b model is downloaded.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-CLI="${VOUCHLENS_CLI:-.build/release/vouchlens}"
+CLI="${VOUCHLENS_CLI:-target/release/vouchlens}"
 if [ ! -x "$CLI" ]; then
-  echo "找不到 $CLI。先运行 ./build.sh（或 swift build -c release）。" >&2
+  echo "找不到 $CLI。先运行 cargo build --release（或 ./build.sh）。" >&2
   exit 1
 fi
 

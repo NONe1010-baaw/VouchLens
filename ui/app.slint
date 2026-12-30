@@ -1,0 +1,654 @@
+import { ScrollView } from "std-widgets.slint";
+
+global Theme {
+    out property <color> bg: #181a1f;
+    out property <color> sidebar: #131519;
+    out property <color> panel: #20242b;
+    out property <color> panel2: #262b33;
+    out property <color> input: #16191e;
+    out property <color> border: #303640;
+    out property <color> text: #eef1f5;
+    out property <color> muted: #98a2b3;
+    out property <color> accent: #3b82f6;
+    out property <color> good: #22c55e;
+    out property <color> bad: #ef4444;
+    out property <color> warn: #f59e0b;
+}
+
+export struct CpRow {
+    idx: int,
+    name: string,
+    badge: string,
+    tone: color,
+    reason: string,
+    meta: string,
+    evidence-text: string,
+}
+export struct EvRow { label: string, detail: string, }
+export struct FileRow { idx: int, label: string, kind: string, }
+export struct HistRow { idx: int, title: string, meta: string, badge: string, tone: color, }
+export struct ModelRow {
+    id: string, name: string, status: string, status-tone: color, detail: string,
+    ready: bool, state: string, progress: float, downloadable: bool, enabled: bool,
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 36px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.primary ? #2f6fdc : Theme.border;
+    background: !root.enabled ? #272b32 : (root.primary ? Theme.accent : #2a3038);
+    opacity: root.enabled ? 1 : 0.55;
+    Text {
+        text: root.label;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
+component NavButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+    height: 38px;
+    border-radius: 8px;
+    background: root.active ? #262c35 : transparent;
+    Text {
+        x: 14px;
+        text: root.label;
+        color: root.active ? #ffffff : Theme.muted;
+        font-size: 14px;
+        font-weight: root.active ? 600 : 400;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.muted;
+    height: 22px;
+    width: label.preferred-width + 18px;
+    border-radius: 11px;
+    background: root.tone.transparentize(0.16);
+    label := Text {
+        text: root.text;
+        color: root.tone;
+        font-size: 11px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component InputBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> read-only: false;
+    height: 38px;
+    border-radius: 8px;
+    background: Theme.input;
+    border-width: 1px;
+    border-color: Theme.border;
+    ti := TextInput {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height - 12px;
+        y: 6px;
+        text <=> root.text;
+        read-only: root.read-only;
+        color: Theme.text;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+    if root.text == "" : Text {
+        x: 11px;
+        y: 0px;
+        height: parent.height;
+        text: root.placeholder;
+        color: #667085;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component MultiBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> read-only: false;
+    border-radius: 8px;
+    background: Theme.input;
+    border-width: 1px;
+    border-color: Theme.border;
+    sv := ScrollView {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+        height: parent.height - 12px;
+        content-width: self.visible-width;
+        content-height: max(self.visible-height, te.preferred-height + 4px);
+        te := TextInput {
+            width: sv.visible-width;
+            height: max(te.preferred-height + 4px, sv.visible-height);
+            x: 4px;
+            y: 2px;
+            text <=> root.text;
+            read-only: root.read-only;
+            color: Theme.text;
+            font-size: 13px;
+            single-line: false;
+            wrap: TextWrap.word-wrap;
+            page-height: sv.visible-height;
+        }
+    }
+    if root.text == "" : Text {
+        x: 11px;
+        y: 8px;
+        width: parent.width - 22px;
+        text: root.placeholder;
+        color: #667085;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+}
+
+component ResultPane inherits Rectangle {
+    in property <bool> empty: true;
+    in property <string> title;
+    in property <string> meta;
+    in property <string> verdict;
+    in property <color> tone: Theme.muted;
+    in property <string> headline;
+    in property <string> report-path;
+    in property <string> progress;
+    in property <[CpRow]> checkpoints;
+    in property <[EvRow]> evidence;
+    border-radius: 14px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "判定结果"; color: Theme.text; font-size: 19px; font-weight: 700; }
+            Text { text: root.progress; color: Theme.muted; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; }
+        }
+        if root.empty : Rectangle {
+            vertical-stretch: 1;
+            Text {
+                text: "还没有判定结果\n在左侧填入期望结果并添加证据，点击「开始判定」";
+                color: Theme.muted;
+                font-size: 13px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if !root.empty : VerticalLayout {
+            spacing: 6px;
+            Text { text: root.title; color: Theme.text; font-size: 16px; font-weight: 700; wrap: word-wrap; }
+            Text { text: root.meta; color: Theme.muted; font-size: 11px; }
+            Rectangle {
+                height: 40px;
+                border-radius: 10px;
+                background: root.tone.transparentize(0.84);
+                border-width: 1px;
+                border-color: root.tone.transparentize(0.5);
+                Text {
+                    text: root.verdict;
+                    color: root.tone;
+                    font-size: 17px;
+                    font-weight: 800;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            Text { text: root.headline; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+            if root.report-path != "" : Text { text: "报告：" + root.report-path; color: Theme.muted; font-size: 10px; wrap: char-wrap; }
+            ScrollView {
+                vertical-stretch: 1;
+                min-height: 120px;
+                VerticalLayout {
+                    spacing: 8px;
+                    padding-right: 6px;
+                    for cp in root.checkpoints : Rectangle {
+                        background: Theme.input;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 5px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Pill { text: cp.badge; tone: cp.tone; }
+                                Text { text: cp.name; color: Theme.text; font-size: 13px; font-weight: 600; wrap: word-wrap; horizontal-stretch: 1; }
+                            }
+                            Text { text: cp.meta; color: Theme.muted; font-size: 10px; }
+                            Text { text: cp.reason; color: Theme.text; font-size: 12px; wrap: word-wrap; }
+                            if cp.evidence-text != "" : Text { text: cp.evidence-text; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                        }
+                    }
+                    if root.evidence.length > 0 : Text { text: "证据明细"; color: Theme.muted; font-size: 11px; font-weight: 600; }
+                    for ev in root.evidence : Text {
+                        text: "• " + ev.label + (ev.detail != "" ? "：" + ev.detail : "");
+                        color: Theme.muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "VouchLens";
+    width: 1180px;
+    height: 780px;
+    background: Theme.bg;
+
+    in-out property <int> current-page: 0;
+    in-out property <int> settings-tab: 0;
+    in-out property <string> title-text: "";
+    in-out property <string> expectation-text: "";
+    in-out property <string> steps-text: "";
+    in-out property <string> engine-status: "引擎：未启动";
+    in-out property <bool> engine-ready: false;
+    in-out property <string> model-label: "模型：Qwen3-VL-4B";
+    in-out property <string> model-hint: "";
+    in-out property <bool> model-ready: true;
+    in-out property <bool> start-enabled: false;
+    in-out property <bool> running: false;
+    in-out property <string> progress-text: "";
+    in-out property <bool> result-empty: true;
+    in-out property <string> result-title: "";
+    in-out property <string> result-meta: "";
+    in-out property <string> result-verdict: "";
+    in-out property <color> result-tone: #98a2b3;
+    in-out property <string> result-headline: "";
+    in-out property <string> report-path: "";
+    in-out property <[CpRow]> checkpoints;
+    in-out property <[EvRow]> evidence;
+    in-out property <[FileRow]> files;
+    in-out property <[HistRow]> history;
+    in-out property <bool> history-empty: true;
+    in-out property <int> selected-history: -1;
+    in-out property <[ModelRow]> models;
+    in-out property <string> download-status: "";
+    in-out property <string> toast: "";
+    in-out property <string> set-engine: "llama-server";
+    in-out property <string> set-ffmpeg: "ffmpeg";
+    in-out property <string> set-models-root: "~/models";
+    in-out property <string> set-whisper-model: "~/models/asr/whisper/ggml-large-v3-turbo.bin";
+    in-out property <string> ai-config: "";
+    in-out property <string> storage-info: "";
+
+    callback start_clicked();
+    callback cancel_clicked();
+    callback add_evidence_clicked();
+    callback remove_evidence_clicked(int);
+    callback cycle_model_clicked();
+    callback nav_clicked(int);
+    callback select_history_clicked(int);
+    callback download_model_clicked(string);
+    callback save_settings_clicked(string, string, string, string);
+    callback refresh_models_clicked();
+
+    HorizontalLayout {
+        spacing: 0px;
+
+        // 左侧导航
+        Rectangle {
+            width: 190px;
+            height: parent.height;
+            background: Theme.sidebar;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        width: 30px; height: 30px; border-radius: 8px; background: Theme.accent;
+                        Text { text: "V"; color: #fff; font-size: 17px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    VerticalLayout {
+                        spacing: 0px;
+                        Text { text: "VouchLens"; color: Theme.text; font-size: 18px; font-weight: 800; }
+                        Text { text: "本机多模态判定"; color: Theme.muted; font-size: 10px; }
+                    }
+                }
+                Rectangle { height: 8px; background: transparent; }
+                NavButton { label: "测试"; active: root.current-page == 0; clicked => { root.nav_clicked(0); } }
+                NavButton { label: "记录"; active: root.current-page == 1; clicked => { root.nav_clicked(1); } }
+                NavButton { label: "设置"; active: root.current-page == 2; clicked => { root.nav_clicked(2); } }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+                Rectangle {
+                    height: 1px; background: Theme.border;
+                }
+                Text { text: root.engine-status; color: root.engine-ready ? Theme.good : Theme.muted; font-size: 11px; wrap: word-wrap; }
+                Text { text: "v0.1.0 · Rust + Slint"; color: Theme.muted; font-size: 10px; }
+            }
+        }
+
+        // 右侧内容区
+        Rectangle {
+            horizontal-stretch: 1;
+            height: parent.height;
+            background: Theme.bg;
+
+            // ========== 测试页 ==========
+            if root.current-page == 0 : HorizontalLayout {
+                padding: 18px;
+                spacing: 16px;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Theme.panel;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 8px;
+                        Text { text: "测试用例"; color: Theme.text; font-size: 20px; font-weight: 700; }
+                        Text { text: "证据与期望结果只在本地处理，模型由本机 llama-server 加载"; color: Theme.muted; font-size: 11px; }
+                        Rectangle { height: 4px; background: transparent; }
+
+                        Text { text: "标题（可选）"; color: Theme.muted; font-size: 11px; }
+                        InputBox { text <=> root.title-text; placeholder: "例如：B 站首页搜索框"; }
+
+                        Text { text: "期望结果（必填，分行或编号会自动拆成检查点）"; color: Theme.muted; font-size: 11px; }
+                        MultiBox {
+                            height: 112px;
+                            text <=> root.expectation-text;
+                            placeholder: "1. 页面显示搜索框与登录按钮\n2. 页面没有报错信息";
+                        }
+
+                        Text { text: "操作步骤 / 补充说明（可选）"; color: Theme.muted; font-size: 11px; }
+                        MultiBox {
+                            height: 72px;
+                            text <=> root.steps-text;
+                            placeholder: "例如：打开首页，观察顶部导航区域";
+                        }
+
+                        Rectangle { height: 2px; background: transparent; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: "证据文件"; color: Theme.text; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                            Text { text: root.files.length > 0 ? "已选 " + root.files.length + " 个" : "未选择（仅按文字判定）"; color: Theme.muted; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; }
+                            ActionButton { label: "＋ 添加图片 / 音频 / 视频"; width: 190px; clicked => { root.add_evidence_clicked(); } }
+                        }
+                        if root.files.length > 0 : ScrollView {
+                            height: 78px;
+                            VerticalLayout {
+                                spacing: 4px;
+                                for f in root.files : HorizontalLayout {
+                                    spacing: 8px;
+                                    height: 26px;
+                                    Text { text: f.kind + " · " + f.label; color: Theme.text; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                    ActionButton { label: "移除"; width: 52px; height: 24px; clicked => { root.remove_evidence_clicked(f.idx); } }
+                                }
+                            }
+                        }
+
+                        Rectangle { vertical-stretch: 1; background: transparent; }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            ActionButton { label: root.model-label + "  ⇄"; width: 190px; clicked => { root.cycle_model_clicked(); } }
+                            Text { text: root.model-hint; color: root.model-ready ? Theme.muted : Theme.warn; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                        }
+                        if root.progress-text != "" : Text { text: root.progress-text; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            ActionButton { label: "取消"; width: 90px; enabled: root.running; clicked => { root.cancel_clicked(); } }
+                            Rectangle { horizontal-stretch: 1; background: transparent; height: 1px; }
+                            ActionButton {
+                                label: root.running ? "判定中…" : "开始判定";
+                                width: 150px;
+                                primary: true;
+                                enabled: root.start-enabled;
+                                clicked => { root.start_clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                ResultPane {
+                    width: 440px;
+                    empty: root.result-empty;
+                    title: root.result-title;
+                    meta: root.result-meta;
+                    verdict: root.result-verdict;
+                    tone: root.result-tone;
+                    headline: root.result-headline;
+                    report-path: root.report-path;
+                    progress: root.progress-text;
+                    checkpoints: root.checkpoints;
+                    evidence: root.evidence;
+                }
+            }
+
+            // ========== 记录页 ==========
+            if root.current-page == 1 : HorizontalLayout {
+                padding: 18px;
+                spacing: 16px;
+                Rectangle {
+                    width: 360px;
+                    background: Theme.panel;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        Text { text: "判定记录"; color: Theme.text; font-size: 19px; font-weight: 700; }
+                        Text { text: root.history.length + " 条记录（新的在前）"; color: Theme.muted; font-size: 11px; }
+                        if root.history-empty : Text {
+                            text: "还没有历史记录";
+                            color: Theme.muted;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            vertical-stretch: 1;
+                        }
+                        if !root.history-empty : ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 6px;
+                                for h in root.history : Rectangle {
+                                    height: 64px;
+                                    border-radius: 10px;
+                                    background: root.selected-history == h.idx ? #2a3340 : Theme.input;
+                                    border-width: 1px;
+                                    border-color: root.selected-history == h.idx ? Theme.accent : Theme.border;
+                                    HorizontalLayout {
+                                        padding: 9px;
+                                        spacing: 8px;
+                                        Pill { text: h.badge; tone: h.tone; }
+                                        VerticalLayout {
+                                            spacing: 2px;
+                                            horizontal-stretch: 1;
+                                            Text { text: h.title; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; }
+                                            Text { text: h.meta; color: Theme.muted; font-size: 10px; overflow: elide; }
+                                        }
+                                    }
+                                    TouchArea { clicked => { root.select_history_clicked(h.idx); } }
+                                }
+                            }
+                        }
+                    }
+                }
+                ResultPane {
+                    horizontal-stretch: 1;
+                    empty: root.result-empty;
+                    title: root.result-title;
+                    meta: root.result-meta;
+                    verdict: root.result-verdict;
+                    tone: root.result-tone;
+                    headline: root.result-headline;
+                    report-path: root.report-path;
+                    progress: "";
+                    checkpoints: root.checkpoints;
+                    evidence: root.evidence;
+                }
+            }
+
+            // ========== 设置页 ==========
+            if root.current-page == 2 : VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text { text: "设置"; color: Theme.text; font-size: 21px; font-weight: 700; vertical-alignment: center; }
+                    Rectangle { horizontal-stretch: 1; background: transparent; height: 1px; }
+                    Text { text: root.toast; color: Theme.good; font-size: 12px; vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    ActionButton { label: "模型管理"; width: 120px; primary: root.settings-tab == 0; clicked => { root.settings-tab = 0; root.refresh_models_clicked(); } }
+                    ActionButton { label: "AI 接入"; width: 110px; primary: root.settings-tab == 1; clicked => { root.settings-tab = 1; } }
+                    ActionButton { label: "高级"; width: 90px; primary: root.settings-tab == 2; clicked => { root.settings-tab = 2; } }
+                    Rectangle { horizontal-stretch: 1; background: transparent; height: 1px; }
+                }
+
+                if root.settings-tab == 0 : Rectangle {
+                    horizontal-stretch: 1;
+                    vertical-stretch: 1;
+                    background: Theme.panel;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: "本机判定模型"; color: Theme.text; font-size: 16px; font-weight: 700; }
+                            Text { text: "数据目录：" + root.storage-info; color: Theme.muted; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            ActionButton { label: "刷新"; width: 70px; clicked => { root.refresh_models_clicked(); } }
+                        }
+                        if root.download-status != "" : Text { text: root.download-status; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 10px;
+                                for m in root.models : Rectangle {
+                                    background: Theme.input;
+                                    border-radius: 12px;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    VerticalLayout {
+                                        padding: 13px;
+                                        spacing: 7px;
+                                        HorizontalLayout {
+                                            spacing: 10px;
+                                            Text { text: m.name; color: Theme.text; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+                                            Pill { text: m.status; tone: m.status-tone; }
+                                            Rectangle { horizontal-stretch: 1; background: transparent; height: 1px; }
+                                            ActionButton {
+                                                label: m.state;
+                                                width: 110px;
+                                                enabled: m.enabled;
+                                                primary: m.downloadable && !m.ready;
+                                                clicked => { root.download_model_clicked(m.id); }
+                                            }
+                                        }
+                                        Text { text: m.detail; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                                        if !m.ready && m.progress > 0 : Rectangle {
+                                            height: 6px;
+                                            border-radius: 3px;
+                                            background: Theme.panel2;
+                                            Rectangle {
+                                                x: 0px; y: 0px; height: parent.height;
+                                                width: parent.width * Math.min(1, m.progress / 100);
+                                                border-radius: 3px;
+                                                background: Theme.accent;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if root.settings-tab == 1 : Rectangle {
+                    horizontal-stretch: 1;
+                    vertical-stretch: 1;
+                    background: Theme.panel;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        Text { text: "AI 接入（MCP）"; color: Theme.text; font-size: 17px; font-weight: 700; }
+                        Text { text: "任何支持 MCP 的 AI 客户端都可以调用 VouchLens 做多模态判定。本机控制服务只监听 127.0.0.1；stdio 桥会在桌面端未运行时自动拉起后台服务。"; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                        Text { text: "MCP 客户端配置（stdio）："; color: Theme.text; font-size: 13px; font-weight: 600; }
+                        MultiBox {
+                            height: 190px;
+                            read-only: true;
+                            text: root.ai-config;
+                            placeholder: "";
+                        }
+                        Text { text: "工具（9 个）：vouchlens_status / vouchlens_judge / vouchlens_run_wait / vouchlens_run_get / vouchlens_run_cancel / vouchlens_history_list / vouchlens_report_get / vouchlens_models_list / vouchlens_models_download"; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                        Text { text: "HTTP（Streamable HTTP）：http://127.0.0.1:11436/mcp（Bearer token 见数据目录 control.json，仅本机）"; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                        Rectangle { vertical-stretch: 1; background: transparent; }
+                    }
+                }
+
+                if root.settings-tab == 2 : Rectangle {
+                    horizontal-stretch: 1;
+                    vertical-stretch: 1;
+                    background: Theme.panel;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    ScrollView {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            Text { text: "路径与外部工具"; color: Theme.text; font-size: 17px; font-weight: 700; }
+                            Text { text: "llama-server 可执行文件"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-engine; placeholder: "llama-server 或绝对路径"; }
+                            Text { text: "ffmpeg 可执行文件（同目录下的 ffprobe 也会用到）"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-ffmpeg; placeholder: "ffmpeg 或绝对路径"; }
+                            Text { text: "模型根目录"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-models-root; placeholder: "~/models"; }
+                            Text { text: "whisper 语音转写模型路径"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-whisper-model; placeholder: "~/models/asr/whisper/ggml-large-v3-turbo.bin"; }
+                            Text { text: "llama-server 端口 11435 · 控制服务端口 11436 · 数据目录 " + root.storage-info; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                ActionButton {
+                                    label: "保存设置";
+                                    width: 130px;
+                                    primary: true;
+                                    clicked => { root.save_settings_clicked(root.set-engine, root.set-ffmpeg, root.set-models-root, root.set-whisper-model); }
+                                }
+                                ActionButton { label: "刷新模型状态"; width: 130px; clicked => { root.refresh_models_clicked(); } }
+                            }
+                            Rectangle { height: 10px; background: transparent; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

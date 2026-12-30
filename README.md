@@ -1,65 +1,74 @@
 # VouchLens
 
-<img src="assets/banner.svg" alt="VouchLens — local, offline acceptance judging for AI-built software" width="100%">
+<img src="assets/banner.svg" alt="VouchLens — offline multimodal acceptance judge for AI-built software" width="100%">
 
 [![CI](https://github.com/NONe1010-baaw/VouchLens/actions/workflows/ci.yml/badge.svg)](https://github.com/NONe1010-baaw/VouchLens/actions/workflows/ci.yml)
-![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white)
-![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![macOS 13+](https://img.shields.io/badge/macOS-13%2B-111827?logo=apple&logoColor=white)
+![Windows 10+](https://img.shields.io/badge/Windows-10%2B-0078d4?logo=windows&logoColor=white)
+![Linux x64](https://img.shields.io/badge/Linux-x64-fcc624?logo=linux&logoColor=black)
+![Rust + Slint](https://img.shields.io/badge/Rust-Slint-dea584?logo=rust&logoColor=white)
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
-![Benchmark 7/9](https://img.shields.io/badge/mini--benchmark-7%2F9-0ea5e9)
 ![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-6b7280)
 
-**Local, offline, vision-based acceptance judging for AI-built software.** Give VouchLens an expected outcome plus evidence (screenshots, audio, screen recordings) and a ≤4B on-device multimodal model returns per-checkpoint **Pass / Fail / Uncertain** verdicts, reasons, confidence and a written report — with a built-in **MCP server** so any MCP-capable AI agent can call it as a tool.
+**An offline, on-device visual acceptance judge for AI-built software.** Give VouchLens an expectation plus evidence (screenshots, audio, or screen recordings) and a local ≤4B multimodal model returns a per-checkpoint **pass / fail / uncertain** verdict with reasons, confidence, and a written report. It also ships an **MCP server**, so any MCP-capable AI client can call it as a tool.
 
-[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MCP Protocol (EN)](docs/mcp-protocol.en.md) · [Benchmark](bench/README.md)
+**Since v0.2 the project is a native Rust + Slint application: one codebase builds for macOS, Windows, and Linux with zero WebView and no Electron/Tauri runtime.** The desktop binary is ~11 MB; CLI and MCP bridge are ~2 MB each.
 
-![VouchLens main window (v0.0.1 UI)](docs/截图-0.0.1-主窗口.png)
+[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.0 notes](docs/0.2.0-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
 
-<sub>UI screenshot from v0.0.1; the permission banners shown there were removed in v0.0.2.</sub>
+![VouchLens main window (v0.0.1 SwiftUI build)](docs/截图-0.0.1-主窗口.png)
+
+<sub>Screenshot is from v0.0.1 (SwiftUI); v0.2 keeps the same layout and information architecture in native Slint.</sub>
 
 ## Why
 
-Coding agents can write and refactor software faster than ever, but they still cannot reliably *see* whether the result is actually right. Classic assertions test DOM nodes and logs — not what a user sees. VouchLens fills that gap:
+Coding agents can write and refactor code quickly, but they still cannot reliably *see* whether the result is right. Traditional assertions check DOM nodes and logs, not the UI a user actually sees. VouchLens fills that gap:
 
-- **Runs entirely on your Mac.** No API keys, no uploads, no telemetry — models run through a local `llama-server` (default `Qwen3-VL-4B`).
-- **Built for evidence, not just answers.** Every run gets a `runId`, per-checkpoint reasoning, a `report.md` and copied evidence files you can inspect later.
-- **Built for agents.** A strict MCP server (9 tools + read-only resources) over stdio or local HTTP, using a random per-launch token.
-- **Honest about uncertainty.** Three verdicts: `pass`, `fail`, and `uncertain` (including "not enough evidence").
+- **Fully local.** No API key, no uploads, no telemetry. Inference runs through a local `llama-server` (default `Qwen3-VL-4B`).
+- **Evidence, not just a verdict.** Every run has a `runId`, per-checkpoint reasons, `report.md`, and archived evidence files.
+- **Native, small, cross-platform.** Rust + Slint custom-drawn UI, no browser engine; one codebase targets macOS, Windows, and Linux.
+- **Built for agents.** A strict MCP server (9 tools + read-only resources), a stdio bridge that starts the background service on demand, and a random per-launch control token.
+- **Honest about uncertainty.** Three verdicts: `pass`, `fail`, and `uncertain` (insufficient evidence).
 
-## How it fits next to other tools
+## How it fits other tools
 
-VouchLens does not click, type or drive your app. It is the **independent juror at the end of the loop**: an agent or a person collects evidence, VouchLens turns that evidence into a verdict with reasons that you can archive and audit.
+VouchLens does not click, type, or drive your app. It is the independent judge at the end of the pipeline: an agent or a person captures evidence, and VouchLens turns that evidence into a reasoned, archived, reviewable verdict.
 
-| | Main job | Needs the app's DOM or code? | Runs offline? | What you get |
+| | Main job | Needs app DOM/code? | Offline? | Output |
 | --- | --- | --- | --- | --- |
-| **VouchLens** | Judges evidence you already captured | No — just files | Yes, ≤4B on-device models | `pass` / `fail` / `uncertain`, reasons, confidence, report, MCP tools |
-| [Midscene.js](https://github.com/web-infra-dev/midscene) | Drives and asserts web/app UI with a VLM | Works on the UI layer with its bridges | Needs a VLM (local or cloud) | Automation steps and assertions |
-| Playwright / Selenium | Scripted browser automation and DOM assertions | Yes | Yes | Test results, traces |
-| Computer-use agents | Operate the UI end to end | No | Depends on the model | Actions and screenshots |
+| **VouchLens** | Judge already-captured evidence | No, reads files only | Yes, local ≤4B model | pass / fail / uncertain, reasons, confidence, report, MCP tools |
+| [Midscene.js](https://github.com/web-infra-dev/midscene) | Drive and assert web/app UI with a VLM | Works at the UI layer with its bridge | Needs a VLM (local or cloud) | Automation steps and assertions |
+| Playwright / Selenium | Scripted browser actions and DOM assertions | Yes | Yes | Test results and traces |
+| Computer-use agents | End-to-end UI operation | No | Depends on the model | Actions and screenshots |
 
-A typical loop: an agent builds your app → takes a screenshot (or records the flow) → calls `vouchlens_judge` over MCP → reads `pass` / `fail` / `uncertain` with per-checkpoint reasons → fixes what failed. Use it together with automation tools, not instead of them.
+Typical loop: agent changes code → captures a screenshot or records the flow → calls `vouchlens_judge` over MCP → reads `pass` / `fail` / `uncertain` with per-checkpoint reasons → fixes failed checkpoints. It complements automation tools rather than replacing them.
 
 ## Features
 
-- **Verdicts with reasons** — each checkpoint carries a verdict, a natural-language reason, supporting evidence references and a confidence value; overall verdict is `fail` if any checkpoint fails, `pass` if all pass, otherwise `uncertain`.
-- **Images, audio and video** — images are resized to a configurable long edge; video is either sampled into frames or, for models that support it (LFM3-Omni-2B, ≤20 s), fed natively including audio; audio can be transcribed with `whisper-cli` when the selected model cannot listen directly.
-- **Model manager** — models are described in [`Resources/model_link.json`](Resources/model_link.json) with exact byte sizes and SHA-256; the app checks them on launch and can download missing files with resume support and multi-source fallback (`Doubao CDN → ModelScope → HuggingFace`).
-- **Same database for humans and agents** — runs started from the UI and runs started over MCP land in the same SQLite store and history view (AI-triggered runs carry an `AI` badge).
-- **No system permissions required** — VouchLens does not record your screen or use the microphone itself; it only reads the evidence files you pass in.
-- **Zero third-party dependencies** — pure Swift/Foundation/SwiftUI/AppKit/SQLite; macOS 14+, Apple Silicon.
+- **Reasoned verdicts:** each checkpoint carries a verdict, reason, evidence references, and confidence. Any failed checkpoint → overall fail; all pass → pass; otherwise → uncertain.
+- **Images / audio / video:** images are resized to a configurable edge; video uses frame sampling or native input for capable models (LFM3-Omni-2B, up to 20 s, with audio); models without audio support can use local `whisper-cli` transcription.
+- **Model management:** [`Resources/model_link.json`](Resources/model_link.json) lists sizes and SHA-256 hashes; missing models can be downloaded from the UI or MCP with resume and multi-mirror fallback (Doubao CDN → ModelScope → HuggingFace).
+- **One shared database:** UI, CLI, and MCP runs all go into the same SQLite database and the same history view (AI-triggered runs carry an `AI` badge).
+- **No OS permissions required:** VouchLens never records the screen or microphone itself; it only reads evidence files you pass in.
+- **Fully synchronous threads:** no async runtime; the model engine starts on demand and is cleaned up on exit.
 
-| Result & history | Settings |
-| --- | --- |
-| ![History](docs/截图-0.0.1-记录页.png) | ![Settings](docs/截图-0.0.1-设置-模型与权限.png) |
+## Platforms & requirements
 
-## Requirements
+| Platform | Release artifact | Notes |
+| --- | --- | --- |
+| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | Unzip and move `VouchLens.app` to `/Applications`; Apple Silicon; also builds from source on Intel Macs |
+| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | Unzip and run; includes `vouchlens-app.exe`, `vouchlens.exe`, `vouchlens-mcp.exe` |
+| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | Unzip and run `./vouchlens-app`; requires an X11 or Wayland desktop |
 
-- macOS 14+ on Apple Silicon (built with Swift 6 toolchain, `swift-tools-version:6.0`)
-- [`llama-server`](https://github.com/ggml-org/llama.cpp) — e.g. `brew install llama.cpp`
-- `ffmpeg` (and `ffprobe`) — `brew install ffmpeg`
-- Optional: `whisper-cli` + a `ggml` Whisper model for audio transcription — `brew install whisper-cpp`
+Runtime dependencies (same on all three platforms):
 
-VouchLens looks up `llama-server`, `ffmpeg` and `whisper-cli` by name in your `PATH`, `~/LocalEngines`, `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin`, or you can set explicit absolute paths in **Settings › Advanced**.
+- [`llama-server`](https://github.com/ggml-org/llama.cpp): macOS `brew install llama.cpp`; on Windows/Linux download from llama.cpp releases and add it to `PATH`
+- `ffmpeg` (including `ffprobe`)
+- Optional: `whisper-cli` + a ggml Whisper model for audio transcription
+
+VouchLens resolves `llama-server`, `ffmpeg`, and `whisper-cli` by name from `PATH` (plus `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin` on macOS), or use absolute paths in **Settings › Advanced**.
+
+Building from source needs a stable Rust toolchain. On Linux install the desktop build dependencies (`libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev`, full list in `.github/workflows/ci.yml`).
 
 ## Quick start
 
@@ -67,41 +76,46 @@ VouchLens looks up `llama-server`, `ffmpeg` and `whisper-cli` by name in your `P
 git clone https://github.com/NONe1010-baaw/VouchLens.git
 cd VouchLens
 
-# Build VouchLens.app into ./build (ad-hoc signed by default; pass SIGN_ID="..." to use your own identity)
+# Release build (all platforms)
+cargo build --release --locked
+
+# macOS only: assemble VouchLens.app (ad-hoc signed by default; set SIGN_ID="..." for a real identity)
 ./build.sh
+open build/VouchLens.app          # or: ./build.sh --install (copies to /Applications)
 
-# Launch
-open build/VouchLens.app        # or: ./build.sh --install  (copies to /Applications)
-
-# Run unit tests
-swift test --disable-sandbox
+# Unit tests
+cargo test --locked
 ```
 
-First run: open **VouchLens ▸ Settings… (⌘,)** → **Models** → download `Qwen3-VL-4B-Instruct` (~3.1 GB), or copy your own GGUF files into `~/models` following the paths in `Resources/model_link.json`.
+On Windows run `target\\release\\vouchlens-app.exe`; on Linux run `target/release/vouchlens-app`.
+
+First run: open **Settings → Models** and download `Qwen3-VL-4B-Instruct` (~3.1 GB), or place your own GGUF files under `~/models` following the relative paths in `Resources/model_link.json`.
 
 ### 60-second demo
 
-Once `qwen3-vl-4b` is ready and `llama-server` is installed:
+With `qwen3-vl-4b` ready and `llama-server` installed:
 
 ```bash
 ./demo.sh
 ```
 
-It runs one real judgement on a screenshot that ships with the repo and prints the verdict, per-checkpoint reasons and the saved `runId`. Run the whole 9-case labelled mini benchmark with `python3 bench/run_bench.py --model qwen3-vl-4b`.
+It runs one real judgement on a screenshot bundled with the repo and prints the overall verdict, per-checkpoint reasons, and saved `runId`. For the 9-case labelled mini benchmark, run `python3 bench/run_bench.py --model qwen3-vl-4b`.
 
 ### CLI
 
 ```bash
-.build/release/vouchlens models          # list models and whether they are ready
-.build/release/vouchlens status          # engine status
-.build/release/vouchlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
-.build/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
-.build/release/vouchlens stop            # stop the local engine
+target/release/vouchlens models          # list models and availability
+target/release/vouchlens status          # engine status
+target/release/vouchlens run --expect "A success toast appears" --image /tmp/a.png --model qwen3-vl-4b
+target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens stop            # stop the local engine
 ```
+
+On Windows use `target\\release\\` and append `.exe`.
 
 ### MCP (for AI agents)
 
-Point any MCP client at the bundled stdio bridge:
+Configure the stdio bridge in any MCP-capable client (adjust the path to your install):
 
 ```json
 {
@@ -113,12 +127,16 @@ Point any MCP client at the bundled stdio bridge:
 }
 ```
 
-The bridge starts the app in the background (`open -g`, no focus stealing) if needed, then talks to its local control server on `127.0.0.1:11436` using the bearer token in `~/Library/Application Support/VouchLens/control.json`.
+- **macOS:** `/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`
+- **Windows:** `C:\\Tools\\VouchLens\\vouchlens-mcp.exe`
+- **Linux:** `/opt/vouchlens/vouchlens-mcp`
+
+The bridge starts `vouchlens-app --headless` from the same directory when needed (hidden console window on Windows, no focus stealing), then talks to the local control service on `127.0.0.1:11436` with a random token stored in `control.json` in the data directory (mode 0600 on Unix).
 
 **Tools:** `vouchlens_status`, `vouchlens_judge`, `vouchlens_run_wait`, `vouchlens_run_get`, `vouchlens_run_cancel`, `vouchlens_history_list`, `vouchlens_report_get`, `vouchlens_models_list`, `vouchlens_models_download`.
 **Resources:** `vouchlens://status`, `vouchlens://models`, `vouchlens://runs`, `vouchlens://runs/{runId}/report`, `vouchlens://runs/{runId}/result`.
 
-English reference: [docs/mcp-protocol.en.md](docs/mcp-protocol.en.md). Full Chinese design spec with every schema and example: [docs/VouchLens-MCP操作协议.md](docs/VouchLens-MCP操作协议.md).
+Full schemas, error codes, and examples: [docs/mcp-protocol.en.md](docs/mcp-protocol.en.md).
 
 ## Models
 
@@ -126,87 +144,93 @@ English reference: [docs/mcp-protocol.en.md](docs/mcp-protocol.en.md). Full Chin
 | --- | --- | --- | --- | --- |
 | `qwen3-vl-4b` | 4B | text / image / video | Apache-2.0 | Qwen3VL-4B-Instruct Q4_K_M (2.50 GB) + mmproj F16 (836 MB) |
 | `lfm3-omni-2b` | 2.2B | text / image / audio / video | LFM Open License | LFM3-Omni-2B Q4_K_M (1.10 GB) + mmproj Q8_0 (507 MB) |
-| `qwen3.5-4b` | 4B | text / image / video | local only, not downloadable | bring your own GGUF |
+| `qwen3.5-4b` | 4B | text / image / video | local-only, no auto download | bring your own GGUF |
 
-## How it works
+## Architecture
 
 ```
-evidence (image / audio / video)
+Evidence (image / audio / video)
    │
-   ├─ VTMedia   resize images · ffmpeg → 16 kHz wav · video frames or native video · whisper transcript
-   ├─ VTInfer   model presets · model_link.json + SHA-256 downloader · llama-server lifecycle · prompt + verdict parser
-   ├─ VTEngine  run queue (1 active, 4 queued) · test runner · checkpoint builder · report writer · local control server (MCP)
-   ├─ VTMCP     tool catalog · MCP JSON-RPC dispatcher · HTTP header rules
-   ├─ VTUI      SwiftUI app (bench / result / history / settings)
-   ├─ VouchLensCLI   `vouchlens` CLI
-   └─ VouchLensMCP   `vouchlens-mcp` stdio ↔ HTTP bridge
+   ├─ media.rs / whisper.rs  image resize · ffmpeg 16 kHz wav · video frames or native · whisper transcription
+   ├─ catalog.rs / downloader.rs / engine.rs / llama.rs
+   │                         model presets · model_link.json + SHA-256 downloader · llama-server lifecycle · client
+   ├─ coordinator.rs / runner.rs / checkpoint.rs / prompts.rs / verdict.rs
+   │                         queue (1 running, 4 queued) · checkpoint split · execution · report writer
+   ├─ mcp.rs / control.rs / tools.rs
+   │                         MCP tool catalog · JSON-RPC dispatcher · local control server (127.0.0.1:11436)
+   ├─ ui/app.slint + main.rs Slint native desktop UI (Test / History / Settings)
+   ├─ bin/vouchlens.rs       `vouchlens` CLI
+   └─ bin/vouchlens-mcp.rs   `vouchlens-mcp` stdio ↔ HTTP bridge
 ```
 
-| Target | Role |
+| Module | Responsibility |
 | --- | --- |
-| `VTCore` | Models, SQLite `Store`, `AppSettings`, paths, `ToolLocator`, version |
-| `VTMedia` | `ImagePrep`, `AudioPrep`, `VideoPrep`, `WhisperCLI` |
-| `VTInfer` | `ModelCatalog`, `ModelLink`, `ModelDownloader`, `EngineManager`, `LlamaClient`, `Prompts`, `VerdictParser` |
-| `VTMCP` | `ToolCatalog`, `MCPDispatcher`, `MCPHttpRules`, protocol types |
-| `VTEngine` | `TestRunner`, `CheckpointBuilder`, `ReportWriter`, `RunCoordinator`, `EnvironmentInspector`, `ControlServer`, `AppControlService`, `ControlHub` |
-| `VTUI` | `AppState`, `ContentView`, `BenchView`, `ResultView`, `HistoryView`, `SettingsWindow`, `Style` |
-| `VouchLensApp` / `VouchLensCLI` / `VouchLensMCP` | App entry point, CLI, MCP stdio bridge |
+| `models.rs` / `store.rs` | Data models and SQLite `Store` (reads databases created by the old Swift version) |
+| `settings.rs` / `paths.rs` | Cross-platform settings/data paths, `~` expansion, executable lookup |
+| `catalog.rs` / `downloader.rs` | Model presets and the embedded `model_link.json` downloader (resume, mirrors, SHA-256) |
+| `media.rs` / `whisper.rs` | Image resize, audio prep, video sampling/native input, whisper transcription |
+| `engine.rs` / `llama.rs` | llama-server process management (port 11435) and HTTP client |
+| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | Checkpoint split, prompts, execution, verdict parsing, report |
+| `coordinator.rs` | Queue, run state, cancellation, history; shared by UI, CLI, and MCP |
+| `mcp.rs` / `control.rs` / `tools.rs` | 9 MCP tools, resources, HTTP control service, platform tool lookup |
+| `ui/app.slint` + `main.rs` | Slint three-page UI: Test / History / Settings |
+| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | CLI and MCP stdio bridge |
 
-### Where data lives
+### Data locations
 
-| Item | Location |
-| --- | --- |
-| Settings | `UserDefaults` key `VouchLens.settings.v1` |
-| Run database | `~/Library/Application Support/VouchLens/db.sqlite` |
-| Reports & evidence copies | `~/Library/Application Support/VouchLens/runs/<runId>/` |
-| Control token | `~/Library/Application Support/VouchLens/control.json` (0600, removed on exit) |
-| Engine log | `~/Library/Logs/VouchLens/engine.log` |
-| Models | `~/models/` (configurable) |
+| Item | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| Settings | `~/Library/Application Support/VouchLens/settings.json` | `%APPDATA%\\VouchLens\\settings.json` | `$XDG_DATA_HOME/VouchLens/settings.json` or `~/.local/share/VouchLens/settings.json` |
+| Run database | `~/Library/Application Support/VouchLens/db.sqlite` | `%APPDATA%\\VouchLens\\db.sqlite` | same `db.sqlite` under the data dir |
+| Reports & evidence copies | `<data dir>/runs/<runId>/` | same | same |
+| Control token | `<data dir>/control.json` (0600, removed on exit) | same | same (0600) |
+| Engine log | `~/Library/Logs/VouchLens/engine.log` | `%LOCALAPPDATA%\\VouchLens\\logs\\engine.log` | `<data dir>/logs/engine.log` |
+| Models | `~/models/` (configurable) | `~/models/` (configurable) | `~/models/` (configurable) |
 
-## Limitations
+## Known limits
 
-- One judge at a time per machine (queue depth 4; a 6th concurrent request returns `queue_full`).
-- Local 4B models are fast enough for spot checks and evidence-based acceptance, **not** designed as a CI gate at scale; expect seconds to tens of seconds per run depending on evidence size and model.
-- Audio-on-video requires a model that natively listens (`lfm3-omni-2b`) or a local `whisper-cli` setup for other models.
+- One judgement runs at a time per machine (4 queued; the 6th concurrent request returns `queue_full`).
+- Local 4B models fit spot checks and evidence-based acceptance, **not** high-volume CI gating; a run takes seconds to tens of seconds depending on evidence size and model.
+- Audio inside videos needs an audio-capable model (`lfm3-omni-2b`); other models rely on local `whisper-cli`.
 - MCP `notifications/progress` and `prompts` are not implemented; poll with `vouchlens_run_wait` / `vouchlens_run_get`.
-- Very large evidence (long videos) is sampled (≤6–8 frames by default) to stay within context limits.
-- **Not calibrated**: confidence values are self-reported by the model. A 9-case sanity benchmark exists (see [Benchmark](#benchmark)), but there is no calibrated accuracy claim yet — see [Roadmap](#roadmap).
+- Long videos are sampled (6–8 frames by default) to bound context.
+- **Uncalibrated:** confidence is self-reported by the model. The 9-case sanity benchmark is not a calibrated accuracy figure.
+- macOS builds are ad-hoc signed and not notarized; distribution requires a Developer ID identity and notarization. Windows binaries are unsigned and may trigger SmartScreen.
 
 ## Benchmark
 
-`bench/` contains a 9-case labelled mini benchmark (pass / fail / uncertain, built from the
-screenshots in `docs/`) and a runner:
+`bench/` contains 9 human-labelled cases (3 pass / 3 fail / 3 uncertain, using real screenshots in `docs/`) and a runner:
 
 ```bash
 python3 bench/run_bench.py --model qwen3-vl-4b
 ```
 
-Results (runId, verdict, reason, duration per case) are written to `bench/results/`.
-The first run on `qwen3-vl-4b` is recorded there — treat it as a sanity baseline, not a
-calibrated accuracy claim (the cases are deliberately easy).
+Each case's runId, verdict, reasons, and duration are written to `bench/results/`. The recorded `qwen3-vl-4b` run is a sanity baseline only, not calibrated accuracy.
 
 ## Roadmap
 
-- A larger labelled benchmark with harder screenshots, false-pass rate and breakdowns per model.
-- Optional export/CI integration and batch runs.
-- English translations of the Chinese design docs.
+- A larger labelled benchmark (harder screenshots, false-pass rate, per-model breakdown).
+- Export / CI integration and batch judging.
+- Installers and auto-update (Windows installer, Linux AppImage / deb).
+- English translation of the remaining Chinese design docs.
 
 ## Documentation
 
 - Index: [docs/README.md](docs/README.md)
-- [MCP protocol (English reference)](docs/mcp-protocol.en.md) · [MCP design spec (ZH)](docs/VouchLens-MCP操作协议.md)
-- [Module contracts (ZH)](docs/模块接口契约.md)
-- [Verification report 0.0.1 (ZH)](docs/0.0.1-验证报告.md) · [0.0.2 release notes (ZH)](docs/0.0.2-更新说明.md)
-- [UI redesign notes (ZH)](docs/VouchLens界面重构方案.md) · [HTML preview](docs/界面预览.html)
+- [v0.2.0 release notes](docs/0.2.0-更新说明.md) (Rust + Slint three-platform migration)
+- [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md)
+- [Module contracts](docs/模块接口契约.md) (Swift-era contracts; data model and protocol still apply)
+- [0.0.1 verification report](docs/0.0.1-验证报告.md) · [0.0.2 notes](docs/0.0.2-更新说明.md) · [0.0.3 notes](docs/0.0.3-更新说明.md)
+- [UI redesign notes](docs/VouchLens界面重构方案.md) · [HTML UI preview](docs/界面预览.html)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs are welcome; please include your macOS version, chip, selected model and a sample evidence file when reporting misjudgements.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs are welcome; when reporting a misjudgement, include your OS version, CPU architecture, selected model, and a sample evidence file.
 
-If VouchLens is useful for your agent workflow, a ⭐ helps other builders find it. Launch notes and repository metadata suggestions live in [docs/launch-checklist.md](docs/launch-checklist.md).
+If VouchLens helps your agent workflow, a ⭐ helps other developers find it. Repository description, topics, and release cadence suggestions live in [docs/launch-checklist.md](docs/launch-checklist.md).
 
 ## License
 
-[MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`) — MIT plus a **No Claude License** clause (the software may not be used by Anthropic or its products). © 2026 NONe1010-baaw.
+[MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`) — MIT plus a **No Claude License** clause (prohibits use by Anthropic and its products). © 2026 NONe1010-baaw.
 
-VouchLens is a local testing aid; its verdicts are model judgements, not guarantees. You remain responsible for the final call.
+VouchLens is a local testing aid: verdicts are model judgements, not guarantees; you remain responsible for the final conclusion.

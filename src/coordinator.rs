@@ -1,0 +1,254 @@
+use crate::catalog;
+use crate::engine::EngineManager;
+use crate::models::*;
+use crate::runner;
+use crate::settings::AppSettings;
+use crate::store::Store;
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, RwLock};
+use std::time::{Duration, Instant};
+
+const MAX_QUEUED: usize = 4;
+
+#[derive(Debug, Clone)]
+pub struct LiveRun {
+    pub run_id: String,
+    pub status: String,          // queued / running / completed / failed / cancelled
+    pub progress: String,
+    pub result: Option<TestRun>,
+    pub error: Option<String>,
+    pub case_title: String,
+    pub model_id: String,
+    pub started_at: String,
+}
+
+struct Job {
+    run_id: String,
+    case: TestCase,
+    model_id: String,
+    source: String,
+    client: Option<String>,
+}
+
+struct QueueState {
+    jobs: VecDeque<Job>,
+    active: Option<String>,
+    shutdown: bool,
+}
+
+struct Inner {
+    settings: RwLock<AppSettings>,
+    store: Arc<Store>,
+    engine: Arc<EngineManager>,
+    queue: Mutex<QueueState>,
+    cv: Condvar,
+    live: Mutex<HashMap<String, LiveRun>>,
+    cancel_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    worker: Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+#[derive(Clone)]
+pub struct Coordinator {
+    inner: Arc<Inner>,
+}
+
+impl Coordinator {
+    pub fn new(settings: AppSettings, store: Arc<Store>) -> Self {
+        let inner = Arc::new(Inner {
+            settings: RwLock::new(settings),
+            store,
+            engine: Arc::new(EngineManager::new()),
+            queue: Mutex::new(QueueState { jobs: VecDeque::new(), active: None, shutdown: false }),
+            cv: Condvar::new(),
+            live: Mutex::new(HashMap::new()),
+            cancel_flags: Mutex::new(HashMap::new()),
+            worker: Mutex::new(None),
+        });
+        let coord = Self { inner };
+        let weak = Arc::downgrade(&coord.inner);
+        let handle = std::thread::Builder::new().name("vouchlens-worker".into()).spawn(move || {
+            worker_loop(weak);
+        }).ok();
+        *coord.inner.worker.lock().unwrap() = handle;
+        coord
+    }
+
+    pub fn settings(&self) -> AppSettings { self.inner.settings.read().unwrap().clone() }
+    pub fn update_settings(&self, s: AppSettings) -> Result<(), String> {
+        s.save()?;
+        *self.inner.settings.write().unwrap() = s;
+        Ok(())
+    }
+    pub fn store(&self) -> Arc<Store> { self.inner.store.clone() }
+
+    pub fn engine_ready_alias(&self) -> Option<String> {
+        let s = self.settings();
+        EngineManager::ready_alias(&s)
+    }
+
+    pub fn submit(&self, case: TestCase, model_id: &str, source: &str, client: Option<&str>) -> Result<String, String> {
+        let s = self.settings();
+        let preset = catalog::preset(model_id).ok_or_else(|| format!("未知模型：{}", model_id))?;
+        if !preset.is_available(&s) {
+            return Err(format!("模型「{}」的文件还没下载完整（需要 {} 与 {}）", preset.display_name, preset.model_file, preset.mmproj_file));
+        }
+        let run_id = gen_id();
+        let mut q = self.inner.queue.lock().unwrap();
+        if q.shutdown { return Err("应用正在退出".into()); }
+        if q.active.is_some() && q.jobs.len() >= MAX_QUEUED { return Err("queue_full：排队已满，请稍后再试".into()); }
+        q.jobs.push_back(Job {
+            run_id: run_id.clone(), case: case.clone(), model_id: model_id.to_string(),
+            source: source.to_string(), client: client.map(String::from),
+        });
+        self.inner.live.lock().unwrap().insert(run_id.clone(), LiveRun {
+            run_id: run_id.clone(), status: "queued".into(), progress: "排队中…".into(),
+            result: None, error: None, case_title: case.title.clone(), model_id: model_id.to_string(),
+            started_at: now_iso(),
+        });
+        self.inner.cancel_flags.lock().unwrap().insert(run_id.clone(), Arc::new(AtomicBool::new(false)));
+        self.inner.cv.notify_all();
+        Ok(run_id)
+    }
+
+    pub fn live(&self, run_id: &str) -> Option<LiveRun> {
+        self.inner.live.lock().unwrap().get(run_id).cloned()
+    }
+
+    pub fn get_run(&self, run_id: &str) -> Option<TestRun> {
+        if let Some(l) = self.live(run_id) {
+            if let Some(r) = l.result { return Some(r); }
+        }
+        self.inner.store.get_run(run_id)
+    }
+
+    /// 阻塞等待；超时返回当前 LiveRun。历史库里已有的 run 直接返回 completed。
+    pub fn wait_run(&self, run_id: &str, timeout: Duration) -> LiveRun {
+        let deadline = Instant::now() + timeout;
+        loop {
+            if let Some(l) = self.live(run_id) {
+                if matches!(l.status.as_str(), "completed" | "failed" | "cancelled") { return l; }
+            } else if let Some(r) = self.inner.store.get_run(run_id) {
+                return LiveRun {
+                    run_id: run_id.into(), status: "completed".into(), progress: String::new(),
+                    result: Some(r.clone()), error: None, case_title: r.case_title.clone(),
+                    model_id: r.model_id.clone(), started_at: r.started_at.clone(),
+                };
+            }
+            if Instant::now() >= deadline {
+                return self.live(run_id).unwrap_or(LiveRun {
+                    run_id: run_id.into(), status: "failed".into(), progress: String::new(),
+                    result: None, error: Some("未找到该判定记录".into()), case_title: String::new(),
+                    model_id: String::new(), started_at: String::new(),
+                });
+            }
+            std::thread::sleep(Duration::from_millis(80));
+        }
+    }
+
+    pub fn cancel(&self, run_id: &str) -> String {
+        let status = self.live(run_id).map(|l| l.status);
+        match status.as_deref() {
+            Some("queued") => {
+                let mut q = self.inner.queue.lock().unwrap();
+                if let Some(pos) = q.jobs.iter().position(|j| j.run_id == run_id) {
+                    q.jobs.remove(pos);
+                    drop(q);
+                    if let Some(l) = self.inner.live.lock().unwrap().get_mut(run_id) {
+                        l.status = "cancelled".into(); l.progress = "已取消".into(); l.error = Some("已取消".into());
+                    }
+                    self.inner.cancel_flags.lock().unwrap().remove(run_id);
+                    return "cancelled".into();
+                }
+                drop(q);
+                "not_running".into()
+            }
+            Some("running") => {
+                if let Some(flag) = self.inner.cancel_flags.lock().unwrap().get(run_id).cloned() {
+                    flag.store(true, Ordering::SeqCst);
+                    if let Some(l) = self.inner.live.lock().unwrap().get_mut(run_id) {
+                        l.progress = "正在取消…".into();
+                    }
+                    return "cancelling".into();
+                }
+                "not_running".into()
+            }
+            _ => "not_running".into(),
+        }
+    }
+
+    pub fn history_runs(&self) -> Vec<TestRun> { self.inner.store.load_runs() }
+
+    /// 退出：取消当前任务、停引擎、等后台线程结束。
+    pub fn shutdown(&self) {
+        {
+            let mut q = self.inner.queue.lock().unwrap();
+            q.shutdown = true;
+            q.jobs.clear();
+        }
+        for (_, flag) in self.inner.cancel_flags.lock().unwrap().iter() { flag.store(true, Ordering::SeqCst); }
+        self.inner.engine.stop();
+        self.inner.cv.notify_all();
+        if let Some(handle) = self.inner.worker.lock().unwrap().take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn worker_loop(weak: std::sync::Weak<Inner>) {
+    loop {
+        let inner = match weak.upgrade() { Some(i) => i, None => return };
+        let job = {
+            let mut q = inner.queue.lock().unwrap();
+            loop {
+                if q.shutdown { return; }
+                if let Some(j) = q.jobs.pop_front() {
+                    q.active = Some(j.run_id.clone());
+                    break Some(j);
+                }
+                let (guard, _) = inner.cv.wait_timeout(q, Duration::from_millis(200)).unwrap();
+                q = guard;
+                if q.shutdown { return; }
+            }
+        };
+        let Some(job) = job else { continue; };
+        let cancel = inner.cancel_flags.lock().unwrap().get(&job.run_id).cloned();
+        if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
+            l.status = "running".into(); l.progress = "开始判定…".into();
+        }
+        let settings = inner.settings.read().unwrap().clone();
+        let live_weak = Arc::downgrade(&inner);
+        let run_id_for_progress = job.run_id.clone();
+        let mut progress = move |msg: &str| {
+            if let Some(inner) = live_weak.upgrade() {
+                if let Some(l) = inner.live.lock().unwrap().get_mut(&run_id_for_progress) {
+                    l.progress = msg.to_string();
+                }
+            }
+        };
+        let result = runner::run_case(&settings, &inner.engine, &job.case, &job.model_id, &job.run_id,
+                                      &job.source, job.client.as_deref(), cancel.as_deref(), &mut progress);
+        match result {
+            Ok(run) => {
+                let _ = inner.store.save_run(&run);
+                if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
+                    l.status = "completed".into(); l.progress = format!("完成：{}", run.overall.display());
+                    l.result = Some(run); l.error = None;
+                }
+            }
+            Err(e) if e == runner::CANCELLED => {
+                if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
+                    l.status = "cancelled".into(); l.progress = "已取消".into(); l.error = Some("已取消".into());
+                }
+            }
+            Err(e) => {
+                if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
+                    l.status = "failed".into(); l.progress = format!("失败：{}", e); l.error = Some(e);
+                }
+            }
+        }
+        inner.cancel_flags.lock().unwrap().remove(&job.run_id);
+        inner.queue.lock().unwrap().active = None;
+        inner.cv.notify_all();
+    }
+}

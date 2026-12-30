@@ -3,27 +3,31 @@
 <img src="assets/banner.svg" alt="VouchLens — 面向 AI 软件的本机离线验收判定器" width="100%">
 
 [![CI](https://github.com/NONe1010-baaw/VouchLens/actions/workflows/ci.yml/badge.svg)](https://github.com/NONe1010-baaw/VouchLens/actions/workflows/ci.yml)
-![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white)
-![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![macOS 13+](https://img.shields.io/badge/macOS-13%2B-111827?logo=apple&logoColor=white)
+![Windows 10+](https://img.shields.io/badge/Windows-10%2B-0078d4?logo=windows&logoColor=white)
+![Linux x64](https://img.shields.io/badge/Linux-x64-fcc624?logo=linux&logoColor=black)
+![Rust + Slint](https://img.shields.io/badge/Rust-Slint-dea584?logo=rust&logoColor=white)
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
-![基准 7/9](https://img.shields.io/badge/mini--benchmark-7%2F9-0ea5e9)
 ![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-6b7280)
 
 **面向 AI 软件的本机离线视觉验收判定器。** 给 VouchLens 一个期望结果加上证据（截图 / 录音 / 录屏），本机 ≤4B 多模态模型逐检查点给出 **通过 / 不通过 / 存疑** 的判定、理由、置信度与书面报告；内置 **MCP 服务器**，任何支持 MCP 的 AI 客户端都能把它当工具调用。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
+**v0.2 起全面迁移到 Rust + Slint 原生实现：同一套代码编译到 macOS、Windows、Linux，零 WebView、无 Electron/Tauri 运行时。** 桌面端体积约 11 MB，CLI 与 MCP 桥各约 2 MB。
 
-![VouchLens 主窗口（v0.0.1 界面）](docs/截图-0.0.1-主窗口.png)
+[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.0 更新说明](docs/0.2.0-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
-<sub>界面截图来自 v0.0.1；图里的权限提示横幅在 v0.0.2 已移除。</sub>
+![VouchLens 主窗口（v0.0.1 Swift 版界面）](docs/截图-0.0.1-主窗口.png)
+
+<sub>截图来自 v0.0.1（SwiftUI 旧版）；v0.2 的界面布局与信息架构保持一致，已用 Slint 原生重写。</sub>
 
 ## 为什么做这个
 
 代码智能体能飞快地写代码、重构代码，但它们仍然没法可靠地「看见」结果到底对不对。传统断言测的是 DOM 节点和日志，不是用户看到的界面。VouchLens 补的就是这一段：
 
 - **完全在本机跑。** 不需要 API Key，不上传素材，无遥测——模型走本机 `llama-server`（默认 `Qwen3-VL-4B`）。
-- **要证据，不只是结论。** 每次判定都有 `runId`、逐检查点理由、`report.md` 和复制归档的证据文件，事后可查。
-- **为 Agent 而做。** 严格的 MCP 服务器（9 个工具 + 只读资源），stdlib 桥或本机 HTTP，每次启动随机生成令牌。
+- **要证据，不只是结论。** 每次判定都有 `runId`、逐检查点理由、`report.md` 和归档的证据文件，事后可查。
+- **原生、低占用、跨平台。** Rust + Slint 自绘界面，不套浏览器内核；一套代码同时构建 macOS / Windows / Linux。
+- **为 Agent 而做。** 严格的 MCP 服务器（9 个工具 + 只读资源），stdio 桥自动拉起后台服务，每次启动随机生成令牌。
 - **对不确定诚实。** 三种判定：`通过`、`不通过`、`存疑`（含证据不足）。
 
 ## 和其他工具怎么配合
@@ -43,23 +47,28 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 
 - **带理由的判定**：每个检查点带判定、理由、依据与置信度；任一检查点不通过 → 总判定不通过，全部通过 → 通过，其余 → 存疑。
 - **图片 / 音频 / 视频**：图片按可配置长边缩放；视频走抽帧，或对支持的模型（LFM3-Omni-2B，≤20 秒）原生直喂（含声音）；模型不能直听音频时可用 `whisper-cli` 转写。
-- **模型管理**：模型清单在 [`Resources/model_link.json`](Resources/model_link.json) 里写清字节数与 SHA-256；启动时自检，缺失可一键下载，支持断点续传与多源回退（豆包 CDN → ModelScope → HuggingFace）。
-- **人和 Agent 同一个库**：界面手动跑的和 MCP 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）。
+- **模型管理**：模型清单在 [`Resources/model_link.json`](Resources/model_link.json) 里写清字节数与 SHA-256；启动时自检，缺失可在设置页或 MCP 一键下载，支持断点续传与多源回退（豆包 CDN → ModelScope → HuggingFace）。
+- **人和 Agent 同一个库**：界面手动跑的和 MCP / CLI 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）。
 - **零系统权限要求**：VouchLens 自己不做录屏、不占麦克风，只读你传进来的证据文件。
-- **零第三方依赖**：纯 Swift/Foundation/SwiftUI/AppKit/SQLite；macOS 14+，Apple Silicon。
-
-| 结果与记录 | 设置 |
-| --- | --- |
-| ![记录页](docs/截图-0.0.1-记录页.png) | ![设置](docs/截图-0.0.1-设置-模型与权限.png) |
+- **完全同步线程模型**：不引入 async 运行时；引擎按需启动、退出时清理，后台不常驻。
 
 ## 环境要求
 
-- macOS 14+，Apple Silicon（Swift 6 工具链，`swift-tools-version:6.0`）
-- [`llama-server`](https://github.com/ggml-org/llama.cpp)：`brew install llama.cpp`
-- `ffmpeg`（含 `ffprobe`）：`brew install ffmpeg`
-- 可选：`whisper-cli` + ggml Whisper 模型（音频转写）：`brew install whisper-cpp`
+| 平台 | 发布产物 | 说明 |
+| --- | --- | --- |
+| macOS 13+ | `VouchLens-…-macOS-arm64.zip` | 解压后把 `VouchLens.app` 拖进 `/Applications`；Apple Silicon；源码也可在 Intel Mac 上编译 |
+| Windows 10/11 x64 | `VouchLens-…-Windows-x64.zip` | 解压即用，含 `vouchlens-app.exe`、`vouchlens.exe`、`vouchlens-mcp.exe` |
+| Linux x64 | `VouchLens-…-Linux-x64.tar.gz` | 解压后运行 `./vouchlens-app`；需要 X11 或 Wayland 桌面环境 |
 
-VouchLens 会按名字在 `PATH`、`~/LocalEngines`、`/opt/homebrew/bin`、`/usr/local/bin`、`/opt/local/bin` 里自动查找 `llama-server`、`ffmpeg`、`whisper-cli`；也可以在 **设置 › 高级** 填绝对路径。
+运行时依赖（三平台相同）：
+
+- [`llama-server`](https://github.com/ggml-org/llama.cpp)（llama.cpp）：macOS `brew install llama.cpp`；Windows / Linux 从 llama.cpp releases 下载后放进 `PATH`
+- `ffmpeg`（含 `ffprobe`）
+- 可选：`whisper-cli` + ggml Whisper 模型（音频转写）
+
+VouchLens 会按名字在 `PATH`（macOS 另加 `/opt/homebrew/bin`、`/usr/local/bin`、`/opt/local/bin`）里查找 `llama-server`、`ffmpeg`、`whisper-cli`；也可以在 **设置 › 高级** 填绝对路径。
+
+从源码构建还需要 Rust stable 工具链；Linux 需安装 `libfontconfig1-dev libwayland-dev libxkbcommon-dev libx11-dev libxcb1-dev` 等桌面构建依赖（完整列表见 `.github/workflows/ci.yml`）。
 
 ## 快速开始
 
@@ -67,17 +76,20 @@ VouchLens 会按名字在 `PATH`、`~/LocalEngines`、`/opt/homebrew/bin`、`/us
 git clone https://github.com/NONe1010-baaw/VouchLens.git
 cd VouchLens
 
-# 编译并组装 VouchLens.app 到 ./build（默认 ad-hoc 签名；需要指定身份用 SIGN_ID="..." ./build.sh）
-./build.sh
+# 编译 release（三平台通用）
+cargo build --release --locked
 
-# 启动
-open build/VouchLens.app        # 或：./build.sh --install（拷到 /Applications）
+# macOS：额外组装 VouchLens.app（默认 ad-hoc 签名；需要指定身份用 SIGN_ID="..." ./build.sh）
+./build.sh
+open build/VouchLens.app          # 或：./build.sh --install（拷到 /Applications）
 
 # 单元测试
-swift test --disable-sandbox
+cargo test --locked
 ```
 
-首次运行：打开 **VouchLens ▸ 设置…（⌘,）** → **模型** → 下载 `Qwen3-VL-4B-Instruct`（约 3.1 GB）；或按 `Resources/model_link.json` 里的路径把自己的 GGUF 放进 `~/models`。
+Windows 直接运行 `target\\release\\vouchlens-app.exe`；Linux 运行 `target/release/vouchlens-app`。
+
+首次运行：打开 **设置 → 模型管理** → 下载 `Qwen3-VL-4B-Instruct`（约 3.1 GB）；或按 `Resources/model_link.json` 里的相对路径把自己的 GGUF 放进 `~/models`。
 
 ### 60 秒演示
 
@@ -92,16 +104,18 @@ swift test --disable-sandbox
 ### 命令行
 
 ```bash
-.build/release/vouchlens models          # 列出模型及是否就绪
-.build/release/vouchlens status          # 引擎状态
-.build/release/vouchlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
-.build/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
-.build/release/vouchlens stop            # 停止本机引擎
+target/release/vouchlens models          # 列出模型及是否就绪
+target/release/vouchlens status          # 引擎状态
+target/release/vouchlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
+target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens stop            # 停止本机引擎
 ```
+
+Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 
 ### MCP（给 AI Agent 用）
 
-在支持 MCP 的客户端里配置随 App 打包的 stdio 桥：
+在支持 MCP 的客户端里配置 stdio 桥（路径按实际解压/安装位置修改）：
 
 ```json
 {
@@ -113,7 +127,11 @@ swift test --disable-sandbox
 }
 ```
 
-桥会在需要时后台拉起 App（`open -g`，不抢焦点），再通过 `~/Library/Application Support/VouchLens/control.json` 里的令牌访问本机 `127.0.0.1:11436`。
+- **macOS**：`/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`
+- **Windows**：`C:\\Tools\\VouchLens\\vouchlens-mcp.exe`
+- **Linux**：`/opt/vouchlens/vouchlens-mcp`
+
+桥会在需要时拉起同目录的 `vouchlens-app --headless`（Windows 隐藏控制台窗口，不抢焦点），再通过本机 `127.0.0.1:11436` 上的控制服务与随机令牌通信；令牌写在数据目录的 `control.json`（Unix 权限 0600）。
 
 **工具：** `vouchlens_status`、`vouchlens_judge`、`vouchlens_run_wait`、`vouchlens_run_get`、`vouchlens_run_cancel`、`vouchlens_history_list`、`vouchlens_report_get`、`vouchlens_models_list`、`vouchlens_models_download`。
 **资源：** `vouchlens://status`、`vouchlens://models`、`vouchlens://runs`、`vouchlens://runs/{runId}/report`、`vouchlens://runs/{runId}/result`。
@@ -133,35 +151,41 @@ swift test --disable-sandbox
 ```
 证据（图片 / 音频 / 视频）
    │
-   ├─ VTMedia   图片缩放 · ffmpeg 转 16kHz wav · 视频抽帧或直喂 · whisper 转写
-   ├─ VTInfer   模型预设 · model_link.json + SHA-256 下载 · llama-server 生命周期 · 提示词与判定解析
-   ├─ VTEngine  任务队列（并发 1，排队 4）· 执行器 · 检查点拆分 · 报告生成 · 本机控制服务（MCP）
-   ├─ VTMCP     工具目录 · MCP JSON-RPC 调度 · HTTP 头规则
-   ├─ VTUI      SwiftUI 界面（测试 / 结果 / 记录 / 设置）
-   ├─ VouchLensCLI   `vouchlens` 命令行
-   └─ VouchLensMCP   `vouchlens-mcp` stdio ↔ HTTP 桥
+   ├─ media.rs / whisper.rs  图片缩放 · ffmpeg 转 16kHz wav · 视频抽帧或直喂 · whisper 转写
+   ├─ catalog.rs / downloader.rs / engine.rs / llama.rs
+   │                         模型预设 · model_link.json + SHA-256 下载 · llama-server 生命周期 · 判定解析
+   ├─ coordinator.rs / runner.rs / checkpoint.rs / prompts.rs / verdict.rs
+   │                         任务队列（并发 1，排队 4）· 检查点拆分 · 判定执行 · 报告生成
+   ├─ mcp.rs / control.rs / tools.rs
+   │                         MCP 工具目录 · JSON-RPC 调度 · 本机控制服务（127.0.0.1:11436）
+   ├─ ui/app.slint + main.rs Slint 原生桌面界面（测试 / 记录 / 设置）
+   ├─ bin/vouchlens.rs      `vouchlens` 命令行
+   └─ bin/vouchlens-mcp.rs  `vouchlens-mcp` stdio ↔ HTTP 桥
 ```
 
-| Target | 职责 |
+| 模块 | 职责 |
 | --- | --- |
-| `VTCore` | 数据模型、SQLite `Store`、`AppSettings`、路径、`ToolLocator`、版本 |
-| `VTMedia` | `ImagePrep`、`AudioPrep`、`VideoPrep`、`WhisperCLI` |
-| `VTInfer` | `ModelCatalog`、`ModelLink`、`ModelDownloader`、`EngineManager`、`LlamaClient`、`Prompts`、`VerdictParser` |
-| `VTMCP` | `ToolCatalog`、`MCPDispatcher`、`MCPHttpRules` 与协议类型 |
-| `VTEngine` | `TestRunner`、`CheckpointBuilder`、`ReportWriter`、`RunCoordinator`、`EnvironmentInspector`、`ControlServer`、`AppControlService`、`ControlHub` |
-| `VTUI` | `AppState`、`ContentView`、`BenchView`、`ResultView`、`HistoryView`、`SettingsWindow`、`Style` |
-| `VouchLensApp` / `VouchLensCLI` / `VouchLensMCP` | App 入口、命令行、MCP stdio 桥 |
+| `models.rs` / `store.rs` | 数据模型、SQLite `Store`（兼容旧 Swift 版数据库结构） |
+| `settings.rs` / `paths.rs` | 跨平台设置与数据目录、`~` 展开、平台可执行文件查找 |
+| `catalog.rs` / `downloader.rs` | 模型预设、内嵌 `model_link.json` 下载器（断点续传、多源回退、SHA-256 校验） |
+| `media.rs` / `whisper.rs` | 图片缩放、音频处理、视频抽帧 / 直喂、whisper 转写 |
+| `engine.rs` / `llama.rs` | llama-server 进程管理（独立端口 11435）、HTTP 客户端 |
+| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | 检查点拆分、提示词、判定执行、模型输出解析与报告生成 |
+| `coordinator.rs` | 队列、运行状态、取消、历史查询，供界面 / CLI / MCP 共享 |
+| `mcp.rs` / `control.rs` / `tools.rs` | 9 个 MCP 工具、资源、HTTP 控制服务、跨平台工具定位 |
+| `ui/app.slint` + `main.rs` | Slint 三页界面：测试 / 记录 / 设置 |
+| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | 命令行与 MCP stdio 桥 |
 
 ### 数据位置
 
-| 内容 | 位置 |
-| --- | --- |
-| 设置 | `UserDefaults` key `VouchLens.settings.v1` |
-| 判定记录库 | `~/Library/Application Support/VouchLens/db.sqlite` |
-| 报告与证据副本 | `~/Library/Application Support/VouchLens/runs/<runId>/` |
-| 控制令牌 | `~/Library/Application Support/VouchLens/control.json`（0600，退出时删除） |
-| 引擎日志 | `~/Library/Logs/VouchLens/engine.log` |
-| 模型 | `~/models/`（可配置） |
+| 内容 | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| 设置 | `~/Library/Application Support/VouchLens/settings.json` | `%APPDATA%\\VouchLens\\settings.json` | `$XDG_DATA_HOME/VouchLens/settings.json` 或 `~/.local/share/VouchLens/settings.json` |
+| 判定记录库 | `~/Library/Application Support/VouchLens/db.sqlite` | `%APPDATA%\\VouchLens\\db.sqlite` | 同上 `db.sqlite` |
+| 报告与证据副本 | 数据目录 `runs/<runId>/` | 同左 | 同左 |
+| 控制令牌 | 数据目录 `control.json`（0600，退出时删除） | 同左 | 同左（0600） |
+| 引擎日志 | `~/Library/Logs/VouchLens/engine.log` | `%LOCALAPPDATA%\\VouchLens\\logs\\engine.log` | 数据目录 `logs/engine.log` |
+| 模型 | `~/models/`（可配置） | `~/models/`（可配置） | `~/models/`（可配置） |
 
 ## 已知边界
 
@@ -171,6 +195,7 @@ swift test --disable-sandbox
 - MCP 的 `notifications/progress` 与 `prompts` 未实现，判定中用 `vouchlens_run_wait` / `vouchlens_run_get` 轮询。
 - 长视频会抽帧采样（默认最多 6–8 帧）以控制上下文。
 - **未校准**：置信度是模型自报的；目前有一套 9 条用例的 sanity 基准（见「基准评测」），但不能当作经过校准的准确率。
+- macOS 构建为 ad-hoc 签名、未公证；正式分发需要 Apple Developer ID 签名与公证。Windows 未做代码签名，首次运行可能触发 SmartScreen 提示。
 
 ## 基准评测
 
@@ -186,19 +211,21 @@ python3 bench/run_bench.py --model qwen3-vl-4b
 
 - 更大的标注基准（更难的截图、误放行率、按模型分桶）。
 - 导出 / CI 集成与批量判定。
+- 安装包与自动更新（Windows 安装器、Linux AppImage / deb）。
 - 中文设计文档的英文翻译。
 
 ## 文档
 
 - 索引：[docs/README.md](docs/README.md)
+- [0.2.0 更新说明](docs/0.2.0-更新说明.md)（Rust + Slint 三平台原生迁移）
 - [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
-- [模块接口契约](docs/模块接口契约.md)
-- [0.0.1 验证报告](docs/0.0.1-验证报告.md) · [0.0.2 更新说明](docs/0.0.2-更新说明.md)
+- [模块接口契约](docs/模块接口契约.md)（Swift 旧版契约，数据模型与协议仍适用）
+- [0.0.1 验证报告](docs/0.0.1-验证报告.md) · [0.0.2 更新说明](docs/0.0.2-更新说明.md) · [0.0.3 更新说明](docs/0.0.3-更新说明.md)
 - [界面重构方案](docs/VouchLens界面重构方案.md) · [界面预览 HTML](docs/界面预览.html)
 
 ## 参与贡献
 
-见 [CONTRIBUTING.md](CONTRIBUTING.md)。欢迎提 Issue 和 PR；报告误判时请附上 macOS 版本、芯片、所选模型和一份样例证据文件。
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。欢迎提 Issue 和 PR；报告误判时请附上操作系统版本、CPU 架构、所选模型和一份样例证据文件。
 
 如果 VouchLens 对你的 Agent 流程有用，点个 ⭐ 能让更多开发者看到它。仓库简介、Topics 与发布节奏建议见 [docs/launch-checklist.md](docs/launch-checklist.md)。
 

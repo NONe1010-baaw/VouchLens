@@ -1,0 +1,46 @@
+[package]
+name = "vouchlens"
+version = "0.2.0"
+edition = "2021"
+description = "VouchLens cross-platform native multimodal acceptance judge (Rust + Slint)"
+license = "LicenseRef-MITNC-1.0"
+default-run = "vouchlens-app"
+
+[lib]
+name = "vouchlens"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vouchlens-app"
+path = "src/main.rs"
+
+[[bin]]
+name = "vouchlens"
+path = "src/bin/vouchlens.rs"
+
+[[bin]]
+name = "vouchlens-mcp"
+path = "src/bin/vouchlens-mcp.rs"
+
+[dependencies]
+slint = "1.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+sha2 = "0.10"
+base64 = "0.22"
+fastrand = "2"
+tiny_http = "0.12"
+rfd = "0.15"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

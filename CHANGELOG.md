@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0 — 2026-12-30
+
+- **Native cross-platform rewrite in Rust + Slint** (zero WebView, no Electron/Tauri, no async runtime):
+  one codebase now builds `vouchlens-app`, `vouchlens` (CLI), and `vouchlens-mcp` (stdio bridge) for
+  **macOS, Windows, and Linux** from `src/` + `ui/app.slint`.
+- **macOS** app bundle (`build.sh`) updated to the Rust binaries; bundle minimum bumped to macOS 13.
+  **Windows** builds are GUI-subsystem (no console window) and use `CREATE_NO_WINDOW` / `taskkill` for
+  child processes; **Linux** follows XDG paths (`~/.local/share/VouchLens`) and resolves tools from `PATH`.
+- Ported all core behavior from Swift: local llama-server lifecycle, image/audio/video evidence prep
+  (`ffmpeg`/`ffprobe`, optional `whisper-cli`), checkpoint splitting, verdict parsing with truncation
+  repair, SQLite history (reads existing Swift-created `db.sqlite`), model catalog + `Resources/model_link.json`
+  resumable multi-mirror downloader, coordinator queue (1 running / 4 queued), 9 MCP tools + resources,
+  local control server on `127.0.0.1:11436`, and the three-page Slint UI (Test / History / Settings).
+- **Three-platform CI and Release workflows** (`macos-15`, `windows-latest`, `ubuntu-22.04`) with native
+  packaging: macOS app zip, Windows x64 zip, Linux x64 tar.gz, plus SHA-256 files.
+- Added Rust unit tests for verdict parsing (fenced JSON, Chinese verdicts, truncated output) and
+  checkpoint splitting (Chinese step markers, caps, fallback); fixed two edge-case bugs surfaced by them.
+- Removed the legacy Swift sources from `main` (preserved in tags `v0.0.2` / `v0.0.3`).
+- Verified locally on macOS arm64: `cargo test` (7 tests), `cargo build --release` (app ~11 MB,
+  CLI/MCP ~2 MB), CLI and MCP end-to-end judgements with `qwen3-vl-4b` against bundled evidence,
+  legacy history listing (57 runs), and brief GUI launch.
+
 ## 0.0.3 — 2026-12-30
 
 - **Renamed from TestLens to VouchLens** across the app, Swift targets, CLI (`vouchlens`),
