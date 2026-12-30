@@ -81,7 +81,12 @@ fn refresh_files_ui(app: &AppWindow, st: &UiState) {
 fn populate_result_ui(app: &AppWindow, run: &TestRun, progress: &str) {
     let title = if run.case_title.trim().is_empty() { "（未命名）".to_string() } else { run.case_title.clone() };
     let src = match run.source.as_deref() { Some("mcp") => "MCP", Some("cli") => "CLI", _ => "界面" };
-    let meta = format!("{} · {} · {:.1} 秒 · {}", run.model_name, src, run.duration_sec, short_time(&run.started_at));
+    let cv_tag = match &run.cross_validation {
+        Some(cv) if cv.escalated => " · 多模型升级裁决",
+        Some(_) => " · 多模型交叉验证",
+        None => "",
+    };
+    let meta = format!("{} · {} · {:.1} 秒 · {}{}", run.model_name, src, run.duration_sec, short_time(&run.started_at), cv_tag);
     let mut passed = 0; let mut failed = 0; let mut uncertain = 0;
     for c in &run.checkpoints {
         match c.verdict { Verdict::Pass => passed += 1, Verdict::Fail => failed += 1, Verdict::Uncertain => uncertain += 1 }
@@ -101,13 +106,14 @@ fn populate_result_ui(app: &AppWindow, run: &TestRun, progress: &str) {
 
     let cps: Vec<CpRow> = run.checkpoints.iter().enumerate().map(|(i, c)| {
         let conf = c.confidence.map(|x| format!("{:.2}", x)).unwrap_or_else(|| "-".into());
+        let conf_label = if c.confidence_calibrated { "已校准置信度" } else { "置信度" };
         CpRow {
             idx: i as i32,
             name: c.name.clone().into(),
             badge: c.verdict.display().into(),
             tone: tone_of(c.verdict),
             reason: c.reason.clone().into(),
-            meta: format!("置信度 {} · 第 {} 次尝试", conf, c.attempts).into(),
+            meta: format!("{} {} · 第 {} 次尝试", conf_label, conf, c.attempts).into(),
             evidence_text: if c.evidence.is_empty() { "".into() } else { format!("证据：{}", c.evidence.join("、")).into() },
         }
     }).collect();
@@ -225,6 +231,11 @@ fn fill_settings_fields(app: &AppWindow, st: &UiState) {
     app.set_set_ffmpeg(st.settings.ffmpeg_path.clone().into());
     app.set_set_models_root(st.settings.models_root.clone().into());
     app.set_set_whisper_model(st.settings.whisper_model.clone().into());
+    app.set_set_calibration(st.settings.calibration_file.clone().into());
+    app.set_set_parallel(st.settings.model_parallel.to_string().into());
+    app.set_set_verify_models(st.settings.cross_validation.models.join(",").into());
+    app.set_set_verify_policy(st.settings.cross_validation.mode.as_str().into());
+    app.set_set_escalate_model(st.settings.cross_validation.escalation_model.clone().unwrap_or_default().into());
 }
 
 fn run_gui(coord: Coordinator, settings: AppSettings) {
@@ -472,17 +483,60 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
     {
         let state = state.clone();
         let weak = app.as_weak();
-        app.on_save_settings_clicked(move |engine, ffmpeg, models_root, whisper| {
+        app.on_save_settings_clicked(move |engine, ffmpeg, models_root, whisper, calibration, parallel, verify_models, verify_policy, escalate_model| {
             let Some(app) = weak.upgrade() else { return; };
             let mut st = state.borrow_mut();
             if models_root.trim().is_empty() {
                 app.set_toast("模型根目录不能为空".into());
                 return;
             }
+            let parallel_n: u16 = match parallel.trim().parse::<u16>() {
+                Ok(n) if (1..=4).contains(&n) => n,
+                _ => { app.set_toast("批量并发槽位必须是 1 到 4 的整数".into()); return; }
+            };
+            let cal = calibration.trim().to_string();
+            if !cal.is_empty() && !paths::expand(&cal).is_file() {
+                app.set_toast(format!("校准表文件不存在：{}", cal).into());
+                return;
+            }
+            let Some(mode) = vouchlens::validation::ValidationMode::parse(verify_policy.trim()) else {
+                app.set_toast("未知交叉验证策略".into());
+                return;
+            };
+            let models: Vec<String> = verify_models.split(',').map(|m| m.trim().to_string()).filter(|m| !m.is_empty()).collect();
+            for m in &models {
+                if vouchlens::catalog::preset(m).is_none() {
+                    app.set_toast(format!("未知投票模型：{}", m).into());
+                    return;
+                }
+            }
+            let escalation = escalate_model.trim().to_string();
+            let cross_validation = if mode == vouchlens::validation::ValidationMode::Off {
+                vouchlens::validation::ValidationPolicy::default()
+            } else {
+                if models.is_empty() {
+                    app.set_toast("开启交叉验证时至少填写一个投票模型".into());
+                    return;
+                }
+                if mode == vouchlens::validation::ValidationMode::EscalateOnDisagreement {
+                    if escalation.is_empty() || vouchlens::catalog::preset(&escalation).is_none() {
+                        app.set_toast("escalate_on_disagreement 需要填写有效的升级模型".into());
+                        return;
+                    }
+                }
+                vouchlens::validation::ValidationPolicy {
+                    mode,
+                    models,
+                    escalation_model: if escalation.is_empty() { None } else { Some(escalation) },
+                }
+            };
             st.settings.engine_binary = engine.trim().to_string();
             st.settings.ffmpeg_path = if ffmpeg.trim().is_empty() { "ffmpeg".into() } else { ffmpeg.trim().to_string() };
             st.settings.models_root = models_root.trim().to_string();
             st.settings.whisper_model = whisper.trim().to_string();
+            st.settings.calibration_file = cal;
+            st.settings.model_parallel = parallel_n;
+            st.settings.cross_validation = cross_validation;
             match st.coord.update_settings(st.settings.clone()) {
                 Ok(_) => {
                     app.set_toast("设置已保存".into());

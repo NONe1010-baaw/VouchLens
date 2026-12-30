@@ -1,4 +1,4 @@
-# VouchLens MCP 操作协议（0.2.2）
+# VouchLens MCP 操作协议（0.2.3）
 
 VouchLens 是 **AI 软件验收的判定器**：AI 测试代理负责操作被测软件、产出证据；VouchLens 用本机 ≤4B 多模态模型对证据逐检查点给出 **通过 / 不通过 / 存疑** 与报告。界面手动判定与 MCP / CLI 判定共用同一个 SQLite 库与记录页。
 
@@ -39,14 +39,16 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 - 无会话：跨调用状态用显式 `runId` / `modelId` 携带。
 - 错误响应（工具级）：`isError: true` + `structuredContent.error = {code, message, hint?, details?}`；错误码包括 `invalid_argument`、`empty_expectation`、`file_not_found`、`unsupported_media`、`file_too_large`、`model_unavailable`、`model_not_downloadable`、`busy`、`queue_full`、`run_not_found`、`download_in_progress`、`download_failed`、`engine_failed`、`cancelled`、`internal_error`。
 
-## 3. 工具（9 个，固定顺序）
+## 3. 工具（11 个，固定顺序）
 
 所有工具返回 `content: [{type:"text", text}]`（给模型看的紧凑文本）与 `structuredContent`（结构化 JSON）。
 
 | 工具 | 作用 | 主要参数 |
 | --- | --- | --- |
 | `vouchlens_status` | 引擎状态、当前运行、模型是否就绪、MCP 端口 | 无 |
-| `vouchlens_judge` | 提交一次判定 | `expectation`（必填）、`title`、`steps`、`checkpoints[]`、`evidence[{path, note}]`、`model`、`wait_seconds`（0–50，默认 20） |
+| `vouchlens_judge` | 提交一次判定 | `expectation`（必填）、`title`、`steps`、`checkpoints[]`（最多 12）、`evidence[{path, note}]`、`model`、`validation`（可选交叉验证策略）、`wait_seconds`（0–50，默认 20） |
+| `vouchlens_judge_batch` | 批量提交判定（最多 128 例，每例最多 12 检查点） | `cases[{title, expectation, steps, checkpoints[], evidence[]}]`、`model`、`parallel`（1–4，默认 1）、`validation`、`wait_seconds`（0–50，默认 20） |
+| `vouchlens_consistency` | 重复裁决一致性 / 稳定性检查 | `expectation` + `repeats`（2–5，默认 3）发起新重复运行；或 `runIds[]` 只分析已有运行；可选 `title`、`steps`、`checkpoints[]`、`evidence[]`、`model`、`validation`、`wait_seconds` |
 | `vouchlens_run_wait` | 等待判定完成或超时 | `runId`、`wait_seconds`（0–55，默认 30） |
 | `vouchlens_run_get` | 立即查询某次判定（含界面手动触发的运行） | `runId`、`include_raw` |
 | `vouchlens_run_cancel` | 取消排队/运行中的判定 | `runId` |
@@ -67,7 +69,8 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
   "summary": { "passed": 2, "failed": 0, "uncertain": 0, "total": 2 },
   "checkpoints": [
     { "index": 0, "name": "左侧显示测试、记录、设置导航", "verdict": "pass",
-      "confidence": 0.98, "reason": "截图左侧可见三个导航项", "evidence": ["图1"] }
+      "confidence": 0.98, "rawConfidence": 0.98, "confidenceCalibrated": false,
+      "reason": "截图左侧可见三个导航项", "evidence": ["图1"] }
   ],
   "model": { "id": "qwen3-vl-4b", "displayName": "Qwen3-VL-4B" },
   "durationSec": 12.6,
@@ -75,7 +78,7 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 }
 ```
 
-总判定规则：任一检查点 `fail` → `fail`；全部 `pass` → `pass`；其余 → `uncertain`。未完成时 `verdict` 为 `null`，返回 `runId` 与下一步提示（继续调 `vouchlens_run_wait`）。
+总判定规则：任一检查点 `fail` → `fail`；全部 `pass` → `pass`；其余 → `uncertain`。未完成时 `verdict` 为 `null`，返回 `runId` 与下一步提示（继续调 `vouchlens_run_wait`）。启用校准表后 `confidence` 为校准值、`rawConfidence` 为原始值、`confidenceCalibrated=true`；多模型交叉验证结果放在顶层 `crossValidation` 字段。`vouchlens_judge_batch` 返回 `runIds[]` 与各条 `results[]`；未完成时按 `runIds` 继续等待。`vouchlens_consistency` 返回整体/逐检查点一致率、判定分布、熵（bit）、不稳定检查点索引。
 
 ## 4. 资源（只读）
 
@@ -83,7 +86,8 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 
 ## 5. 并发与存储
 
-- 同一时间只跑一个判定（单 `llama-server`），FIFO 队列最多 4 个，第 6 个并发请求返回 `queue_full`。
+- 普通判定同一时间只跑一个（单 `llama-server`），FIFO 队列最多 4 个，第 6 个并发请求返回 `queue_full`。批量判定独占执行（一次一批，最多 128 例，`parallel` 1–4 控制同步工作线程与 llama-server `--parallel` 槽位；`parallel>1` 时整批必须同模型），有运行/排队时返回 `busy`。
+- 多模型交叉验证 `validation`：`{ "mode": "off" | "require_all" | "escalate_on_disagreement", "models": ["qwen3-vl-4b","lfm3-omni-2b"], "escalationModel": "qwen3-vl-4b" }`；`require_all` 全 pass 才 pass、任一 fail 则 fail、其余 uncertain；`escalate_on_disagreement` 分歧时走 `escalationModel`。
 - 一次只下载一个模型，下载不阻塞判定。
 - 历史保存在数据目录 `db.sqlite`，报告与证据副本在 `runs/<runId>/`；界面「记录」页的「清空记录」会同时清空这两处与界面列表。
 

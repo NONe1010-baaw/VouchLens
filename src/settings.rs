@@ -12,6 +12,7 @@ fn d_max_frames() -> usize { 8 }
 fn d_whisper_bin() -> String { "whisper-cli".into() }
 fn d_whisper_model() -> String { "~/models/asr/whisper/ggml-large-v3-turbo.bin".into() }
 fn d_ffmpeg() -> String { "ffmpeg".into() }
+fn d_model_parallel() -> u16 { 1 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -40,6 +41,15 @@ pub struct AppSettings {
     pub temperature: f64,
     #[serde(rename = "mcpEnabled")]
     pub mcp_enabled: bool,
+    /// Optional path to a fitted calibration map JSON. Empty = uncalibrated confidence.
+    #[serde(rename = "calibrationFile")]
+    pub calibration_file: String,
+    /// Number of llama-server slots (`--parallel`) used when batching. 1 is memory-safe.
+    #[serde(rename = "modelParallel")]
+    pub model_parallel: u16,
+    /// Default multi-model cross-validation policy (CLI/MCP can override per request).
+    #[serde(rename = "crossValidation")]
+    pub cross_validation: crate::validation::ValidationPolicy,
 }
 impl Default for AppSettings {
     fn default() -> Self {
@@ -48,6 +58,8 @@ impl Default for AppSettings {
             context_length: d_ctx(), default_model_id: d_model(), max_image_edge: d_max_edge(),
             video_fps: d_video_fps(), max_frames: d_max_frames(), whisper_binary: d_whisper_bin(),
             whisper_model: d_whisper_model(), ffmpeg_path: d_ffmpeg(), temperature: 0.0, mcp_enabled: true,
+            calibration_file: String::new(), model_parallel: d_model_parallel(),
+            cross_validation: crate::validation::ValidationPolicy::default(),
         }
     }
 }

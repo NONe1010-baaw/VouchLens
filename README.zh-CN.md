@@ -14,7 +14,7 @@
 
 **v0.2 起全面迁移到 Rust + Slint 原生实现：同一套代码编译到 macOS、Windows、Linux，零 WebView、无 Electron/Tauri 运行时。** 桌面端体积约 11 MB，CLI 与 MCP 桥各约 2 MB。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.2 更新说明](docs/0.2.2-更新说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
+[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.3 任务交付说明](docs/0.2.3-任务交付说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
 ![VouchLens 主窗口（v0.2.2，Rust + Slint 原生界面）](docs/截图-0.2-主窗口.png)
 
@@ -54,6 +54,10 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 - **模型管理**：模型清单在 [`Resources/model_link.json`](Resources/model_link.json) 里写清字节数与 SHA-256；启动时自检，缺失可在设置页或 MCP 一键下载，支持断点续传与多源回退（豆包 CDN → ModelScope → HuggingFace）。
 - **人和 Agent 同一个库**：界面手动跑的和 MCP / CLI 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）；记录页「清空记录」可一次清空本地数据库、报告与附件副本。
 - **零系统权限要求**：VouchLens 自己不做录屏、不占麦克风，只读你传进来的证据文件。
+- **批量与交叉验证**：CLI `batch` / MCP `vouchlens_judge_batch` 支持多检查点、多证据批量裁决（`--parallel 1-4`，默认 1 守内存）；多模型 `require_all` 或分歧升级 `escalate_on_disagreement`，分歧不会被藏成二值。
+- **置信度校准与稳定性**：`vouchlens calibrate` 用标注样本拟合校准表，运行时检查点带原始/校准后置信度；`vouchlens consistency` 重复裁决给出一致率、熵与不稳定检查点。
+- **明确的退出码**：CLI `run` 退出码 `0=pass / 1=fail / 2=uncertain / 3=执行或配置错误 / 64=用法错误`。
+- **CI 与测试框架接入**：提供 GitHub Actions / GitLab CI 可复用模板，以及 Pytest / Playwright 失败自动截图并裁决插件。
 - **完全同步线程模型**：不引入 async 运行时；引擎按需启动、退出时清理，后台不常驻。
 
 ## 环境要求
@@ -113,6 +117,9 @@ target/release/vouchlens models          # 列出模型及是否就绪
 target/release/vouchlens status          # 引擎状态
 target/release/vouchlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
 target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens batch --file batch.json --parallel 1 --json --out batch-result.json
+target/release/vouchlens consistency --expect "..." --image /tmp/a.png --repeat 3 --json
+target/release/vouchlens calibrate --input samples.jsonl --output calibration.json --report calib-report.json
 target/release/vouchlens stop            # 停止本机引擎
 ```
 
@@ -138,7 +145,7 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 
 桥会在需要时拉起同目录的 `vouchlens-app --headless`（Windows 隐藏控制台窗口，不抢焦点），再通过本机 `127.0.0.1:11436` 上的控制服务与随机令牌通信；令牌写在数据目录的 `control.json`（Unix 权限 0600）。
 
-**工具：** `vouchlens_status`、`vouchlens_judge`、`vouchlens_run_wait`、`vouchlens_run_get`、`vouchlens_run_cancel`、`vouchlens_history_list`、`vouchlens_report_get`、`vouchlens_models_list`、`vouchlens_models_download`。
+**工具（11 个）：** `vouchlens_status`、`vouchlens_judge`、`vouchlens_judge_batch`、`vouchlens_consistency`、`vouchlens_run_wait`、`vouchlens_run_get`、`vouchlens_run_cancel`、`vouchlens_history_list`、`vouchlens_report_get`、`vouchlens_models_list`、`vouchlens_models_download`。`vouchlens_judge` 可选 `validation` 多模型交叉验证；`vouchlens_judge_batch` 批量提交，`vouchlens_consistency` 做重复一致性分析。
 **资源：** `vouchlens://status`、`vouchlens://models`、`vouchlens://runs`、`vouchlens://runs/{runId}/report`、`vouchlens://runs/{runId}/result`。
 
 完整 schema、错误码与示例见 [docs/VouchLens-MCP操作协议.md](docs/VouchLens-MCP操作协议.md)。
@@ -194,35 +201,39 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 
 ## 已知边界
 
-- 每台机器同时只做一个判定（排队 4 个，第 6 个并发请求返回 `queue_full`）。
+- 普通判定每台机器同时只做一个（排队 4 个，第 6 个并发请求返回 `queue_full`）；批量判定独占执行（一次一批，最多 128 例），可用 `parallel 1-4` 并发槽位，内存小于 4GB 建议保持 1。
 - 本机 4B 模型适合抽检和基于证据的验收，**不是**大规模 CI 门禁；单次判定从几秒到几十秒不等，取决于证据规模与模型。
 - 视频里的声音需要原生可听的模型（`lfm3-omni-2b`），其他模型要配好本机 `whisper-cli` 转写。
 - MCP 的 `notifications/progress` 与 `prompts` 未实现，判定中用 `vouchlens_run_wait` / `vouchlens_run_get` 轮询。
 - 长视频会抽帧采样（默认最多 6–8 帧）以控制上下文。
-- **未校准**：置信度是模型自报的；目前有一套 9 条用例的 sanity 基准（见「基准评测」），但不能当作经过校准的准确率。
+- **置信度默认未校准**：原始置信度是模型自报的；只有用标注样本拟合并在设置/CLI/MCP 启用校准表后，检查点才标记 `confidenceCalibrated=true`。未用真实模型跑完 354 例数据集前，不宣称任何准确率。
 - macOS 构建为 ad-hoc 签名、未公证；正式分发需要 Apple Developer ID 签名与公证。Windows 未做代码签名，首次运行可能触发 SmartScreen 提示。
 
 ## 基准评测
 
-`bench/` 里是一套 9 条带人工标注的小型基准（通过 / 不通过 / 存疑各 3 条，证据用 `docs/` 里的真实界面截图）和运行脚本：
+`bench/` 包含 9 例真实界面 sanity 基准，以及 354 例可复现标注数据集（按应用类型 / 证据类型 / 失败模式分类，带逐检查点标注）：
 
 ```bash
-python3 bench/run_bench.py --model qwen3-vl-4b
+python3 bench/run_bench.py --model qwen3-vl-4b          # 9 例 sanity
+python3 bench/build_dataset.py                         # 重建 354 例合成证据
+python3 bench/evaluate_dataset.py --inventory-only     # 盘点完整性
+python3 bench/evaluate_dataset.py --self-test          # 合成预测自检指标（非模型准确率）
+python3 bench/run_dataset.py --model qwen3-vl-4b       # 有模型后跑真实预测
 ```
 
-每条用例的 runId、判定、理由与耗时写到 `bench/results/`。仓库里已记录 `qwen3-vl-4b` 的首次结果——只能当 sanity 基线，不是经过校准的准确率（用例故意出得简单）。
+每条用例的 runId、判定、理由与耗时写到 `bench/results/`。本机受 1.8GB 内存预算限制尚未启动 4B 模型跑 354 例，因此仓库不包含该数据集上的模型准确率 / 误报率 / 漏报率数字；详细标注格式、指标定义与复现命令见 [bench/README.md](bench/README.md)。
 
 ## 路线图
 
-- 更大的标注基准（更难的截图、误放行率、按模型分桶）。
-- 导出 / CI 集成与批量判定。
+- 用真实模型跑完 354 例数据集并做留出集校准与按模型/证据分桶统计。
+- 扩充真实应用截图与更难的失败模式样本。
 - 安装包与自动更新（Windows 安装器、Linux AppImage / deb）。
 - 中文设计文档的英文翻译。
 
 ## 文档
 
 - 索引：[docs/README.md](docs/README.md)
-- [0.2.2 更新说明](docs/0.2.2-更新说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
+- [0.2.3 任务交付说明](docs/0.2.3-任务交付说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
 - [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
 - [基准评测](bench/README.md) · [发布与曝光清单](docs/launch-checklist.md)
 - 完整变更历史见 [CHANGELOG.md](CHANGELOG.md)

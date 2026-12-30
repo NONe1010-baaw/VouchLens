@@ -1,3 +1,4 @@
+use crate::calibration::CalibrationMap;
 use crate::catalog::{self, ModelPreset};
 use crate::engine::EngineManager;
 use crate::llama::{LlamaClient, LlamaError};
@@ -6,6 +7,7 @@ use crate::models::*;
 use crate::paths;
 use crate::prompts;
 use crate::settings::AppSettings;
+use crate::validation::{self, ValidationMode, ValidationPolicy};
 use crate::verdict;
 use crate::whisper::{self, WhisperCLI};
 use base64::Engine as _;
@@ -21,16 +23,76 @@ pub struct PreparedMedia {
     pub summary: String,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct RunOptions {
+    /// Optional fitted confidence calibration map.
+    pub calibration: Option<CalibrationMap>,
+    /// Optional per-request cross-validation policy (None = use settings default).
+    pub validation: Option<ValidationPolicy>,
+}
+
+impl RunOptions {
+    /// Resolve options from persisted settings plus an optional per-request policy override.
+    /// Loading a configured-but-invalid calibration file is a hard error (never silently ignore it).
+    pub fn resolve(settings: &AppSettings, override_policy: Option<ValidationPolicy>) -> Result<Self, String> {
+        let cal_path = settings.calibration_file.trim();
+        let calibration = if cal_path.is_empty() {
+            None
+        } else {
+            Some(CalibrationMap::load(&crate::paths::expand(cal_path))?)
+        };
+        let mut validation = match override_policy {
+            Some(p) => if p.mode == ValidationMode::Off { None } else { Some(p) },
+            None => if settings.cross_validation.mode == ValidationMode::Off { None } else { Some(settings.cross_validation.clone()) },
+        };
+        if let Some(p) = &validation {
+            if p.mode != ValidationMode::Off && p.vote_models("").is_empty() {
+                // Empty models is allowed only when a primary model fallback is supplied at execution time.
+                validation = Some(p.clone());
+            }
+        }
+        Ok(Self { calibration, validation })
+    }
+}
+
+/// Backwards-compatible entry point: uses persisted settings for calibration/validation.
 pub fn run_case(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, model_id: &str,
                 run_id: &str, source: &str, client: Option<&str>,
                 cancel: Option<&AtomicBool>, progress: &mut dyn FnMut(&str)) -> Result<TestRun, String> {
-    let started = Instant::now();
-    let started_iso = now_iso();
-    let preset = catalog::preset(model_id)
-        .ok_or_else(|| format!("未知模型：{}", model_id))?;
+    let opts = RunOptions::resolve(settings, None)?;
+    run_case_with_options(settings, engine, tc, model_id, run_id, source, client, cancel, progress, &opts)
+}
+
+pub fn run_case_with_options(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, model_id: &str,
+                run_id: &str, source: &str, client: Option<&str>,
+                cancel: Option<&AtomicBool>, progress: &mut dyn FnMut(&str),
+                opts: &RunOptions) -> Result<TestRun, String> {
+    if let Some(policy) = opts.validation.as_ref() {
+        if policy.mode != ValidationMode::Off {
+            let vote_models = policy.vote_models(model_id);
+            if !vote_models.is_empty() {
+                return run_multi(settings, engine, tc, model_id, run_id, source, client, cancel, progress, opts, policy, &vote_models);
+            }
+        }
+    }
+    run_single(settings, engine, tc, model_id, run_id, source, client, cancel, progress, opts)
+}
+
+fn preset_available(settings: &AppSettings, model_id: &str) -> Result<&'static ModelPreset, String> {
+    let preset = catalog::preset(model_id).ok_or_else(|| format!("未知模型：{}", model_id))?;
     if !preset.is_available(settings) {
         return Err(format!("模型「{}」的文件还没下载完整（需要 {} 与 {}）", preset.display_name, preset.model_file, preset.mmproj_file));
     }
+    Ok(preset)
+}
+
+fn run_single(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, model_id: &str,
+              run_id: &str, source: &str, client: Option<&str>,
+              cancel: Option<&AtomicBool>, progress: &mut dyn FnMut(&str),
+              opts: &RunOptions) -> Result<TestRun, String> {
+    let started = Instant::now();
+    let started_iso = now_iso();
+    let preset = preset_available(settings, model_id)?;
     if is_cancelled(cancel) { return Err(CANCELLED.into()); }
 
     let run_dir = paths::runs_dir().join(run_id);
@@ -92,15 +154,22 @@ pub fn run_case(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, m
         }
 
         if let Some(p) = parsed {
+            let raw_conf = p.confidence;
+            let (confidence, raw_confidence, confidence_calibrated) = match (&opts.calibration, raw_conf) {
+                (Some(map), Some(c)) => (Some(map.apply(c)), Some(c), true),
+                _ => (raw_conf, None, false),
+            };
             cps.push(CheckpointVerdict {
                 id: gen_id(), name: point.clone(), verdict: p.verdict, reason: p.reason,
-                evidence: p.evidence, confidence: p.confidence, attempts: attempts as i64, raw: Some(last_raw),
+                evidence: p.evidence, confidence, attempts: attempts as i64, raw: Some(last_raw),
+                raw_confidence, confidence_calibrated,
             });
         } else {
             cps.push(CheckpointVerdict {
                 id: gen_id(), name: point.clone(), verdict: Verdict::Uncertain,
                 reason: "模型输出无法解析为判定 JSON，已标存疑待人工复核".into(),
                 evidence: Vec::new(), confidence: None, attempts: attempts as i64, raw: Some(last_raw),
+                raw_confidence: None, confidence_calibrated: false,
             });
         }
     }
@@ -112,12 +181,133 @@ pub fn run_case(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, m
         started_at: started_iso, duration_sec: started.elapsed().as_secs_f64(),
         overall, checkpoints: cps, evidence: prepared.evidence.clone(),
         report_path: None, source: Some(source.to_string()), client: client.map(String::from),
+        cross_validation: None,
     };
     let report_path = write_report(&run, tc, &run_dir);
     run.report_path = report_path;
     run.duration_sec = started.elapsed().as_secs_f64();
     progress(&format!("完成：{}", overall.display()));
     Ok(run)
+}
+
+fn final_from(base: &TestRun, run_id: &str, model_id: &str, model_name: &str, overall: Verdict,
+              checkpoints: Vec<CheckpointVerdict>, started_at: &str) -> TestRun {
+    TestRun {
+        id: run_id.to_string(),
+        case_id: base.case_id.clone(),
+        case_title: base.case_title.clone(),
+        model_id: model_id.to_string(),
+        model_name: model_name.to_string(),
+        started_at: started_at.to_string(),
+        duration_sec: 0.0,
+        overall,
+        checkpoints,
+        evidence: base.evidence.clone(),
+        report_path: None,
+        source: base.source.clone(),
+        client: base.client.clone(),
+        cross_validation: None,
+    }
+}
+
+fn model_names_joined(runs: &[TestRun]) -> String {
+    let names: Vec<String> = runs.iter().map(|r| r.model_name.clone()).collect();
+    names.join(" + ")
+}
+
+fn merge_disagreement_uncertain(runs: &[TestRun]) -> (Verdict, Vec<CheckpointVerdict>) {
+    let max_len = runs.iter().map(|r| r.checkpoints.len()).max().unwrap_or(0);
+    let mut cps = Vec::new();
+    for idx in 0..max_len {
+        let present: Vec<(&TestRun, &CheckpointVerdict)> = runs.iter()
+            .filter_map(|r| r.checkpoints.get(idx).map(|c| (r, c))).collect();
+        let name = present.first().map(|(_, c)| c.name.clone()).unwrap_or_else(|| format!("检查点 {}", idx + 1));
+        let mut reason_parts: Vec<String> = Vec::new();
+        let mut evidence: Vec<String> = Vec::new();
+        for (r, c) in &present {
+            reason_parts.push(format!("[{}] {}", r.model_name, c.reason));
+            for e in &c.evidence { if !evidence.contains(e) { evidence.push(e.clone()); } }
+        }
+        reason_parts.push("模型之间存在分歧，且未配置可用的升级模型，按存疑处理".into());
+        cps.push(CheckpointVerdict {
+            id: gen_id(), name, verdict: Verdict::Uncertain, reason: reason_parts.join("；"),
+            evidence, confidence: None, attempts: present.iter().map(|(_, c)| c.attempts).max().unwrap_or(1),
+            raw: None, raw_confidence: None, confidence_calibrated: false,
+        });
+    }
+    (Verdict::Uncertain, cps)
+}
+
+fn run_multi(settings: &AppSettings, engine: &EngineManager, tc: &TestCase, _primary_model: &str,
+             run_id: &str, source: &str, client: Option<&str>,
+             cancel: Option<&AtomicBool>, progress: &mut dyn FnMut(&str),
+             opts: &RunOptions, policy: &ValidationPolicy, vote_models: &[String]) -> Result<TestRun, String> {
+    let started = Instant::now();
+    let started_iso = now_iso();
+    // Validate all configured models before spending time on inference.
+    for mid in vote_models { preset_available(settings, mid)?; }
+    if let Some(esc) = &policy.escalation_model {
+        if policy.mode == ValidationMode::EscalateOnDisagreement { preset_available(settings, esc)?; }
+    }
+
+    let mut sub_opts = opts.clone();
+    sub_opts.validation = None;
+    let mut sub_runs: Vec<TestRun> = Vec::new();
+    for (i, mid) in vote_models.iter().enumerate() {
+        if is_cancelled(cancel) { return Err(CANCELLED.into()); }
+        let display = catalog::preset(mid).map(|p| p.display_name).unwrap_or(mid.as_str());
+        progress(&format!("交叉验证：模型 {}/{}（{}）判定中…", i + 1, vote_models.len(), display));
+        let sub_id = format!("{}-{}", run_id, mid);
+        let run = run_single(settings, engine, tc, mid, &sub_id, source, client, cancel, progress, &sub_opts)?;
+        sub_runs.push(run);
+    }
+    let base_verdicts: Vec<Verdict> = sub_runs.iter().map(|r| r.overall).collect();
+    let agreement = validation::all_agree(&base_verdicts);
+
+    let mut final_run: TestRun;
+    let summary: CrossValidationSummary;
+
+    match policy.mode {
+        ValidationMode::RequireAll => {
+            let (overall, cps) = validation::merge_require_all(&sub_runs);
+            let base = &sub_runs[0];
+            final_run = final_from(base, run_id, &base.model_id, &model_names_joined(&sub_runs), overall, cps, &started_iso);
+            summary = validation::summarize_runs(policy, &sub_runs, agreement, false);
+        }
+        ValidationMode::EscalateOnDisagreement => {
+            if agreement {
+                let base = &sub_runs[0];
+                final_run = final_from(base, run_id, &base.model_id, &model_names_joined(&sub_runs),
+                                       base.overall, base.checkpoints.clone(), &started_iso);
+                summary = validation::summarize_runs(policy, &sub_runs, true, false);
+            } else if let Some(esc_id) = policy.escalation_model.as_ref().filter(|s| !s.trim().is_empty()) {
+                if is_cancelled(cancel) { return Err(CANCELLED.into()); }
+                let display = catalog::preset(esc_id).map(|p| p.display_name).unwrap_or(esc_id.as_str());
+                progress(&format!("交叉验证出现分歧，升级模型（{}）裁决…", display));
+                let sub_id = format!("{}-escalate-{}", run_id, esc_id);
+                let esc_run = run_single(settings, engine, tc, esc_id, &sub_id, source, client, cancel, progress, &sub_opts)?;
+                let mut all_runs = sub_runs.clone();
+                all_runs.push(esc_run.clone());
+                final_run = final_from(&esc_run, run_id, &esc_run.model_id,
+                                       &format!("{}（升级裁决）", esc_run.model_name),
+                                       esc_run.overall, esc_run.checkpoints.clone(), &started_iso);
+                summary = validation::summarize_runs(policy, &all_runs, false, true);
+            } else {
+                let (overall, cps) = merge_disagreement_uncertain(&sub_runs);
+                let base = &sub_runs[0];
+                final_run = final_from(base, run_id, &base.model_id, &model_names_joined(&sub_runs), overall, cps, &started_iso);
+                summary = validation::summarize_runs(policy, &sub_runs, false, false);
+            }
+        }
+        ValidationMode::Off => unreachable!("off policy should not reach run_multi"),
+    }
+    final_run.cross_validation = Some(summary);
+    final_run.duration_sec = started.elapsed().as_secs_f64();
+    let dir = paths::runs_dir().join(run_id);
+    final_run.report_path = write_report(&final_run, tc, &dir);
+    final_run.duration_sec = started.elapsed().as_secs_f64();
+    progress(&format!("完成：{}", final_run.overall.display()));
+    Ok(final_run)
 }
 
 fn is_cancelled(c: Option<&AtomicBool>) -> bool { c.map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) }
@@ -304,6 +494,27 @@ pub fn write_report(run: &TestRun, tc: &TestCase, dir: &std::path::Path) -> Opti
         let clean = |s: &str| s.replace('|', "/").replace('\n', " ");
         md.push(format!("| {} | {} | {} | {} | {} | {} |", i + 1, clean(&cp.name), cp.verdict.display(), conf,
                         clean(&cp.reason), clean(&cp.evidence.join("；"))));
+    }
+    if run.checkpoints.iter().any(|c| c.confidence_calibrated) {
+        md.push(String::new());
+        md.push("> 置信度列已通过本机校准文件映射（raw 置信度保留在 JSON 的 `raw_confidence` 字段）。".into());
+    }
+    if let Some(cv) = &run.cross_validation {
+        md.push(String::new());
+        md.push("## 多模型交叉验证".into()); md.push(String::new());
+        md.push(format!("- 模式：`{}`", cv.mode));
+        md.push(format!("- 投票模型是否一致：{}", if cv.agreement { "是" } else { "否" }));
+        md.push(format!("- 是否升级裁决：{}", if cv.escalated { "是" } else { "否" }));
+        if let Some(m) = &cv.escalation_model {
+            if cv.escalated { md.push(format!("- 升级模型：`{}`", m)); }
+        }
+        md.push(String::new());
+        md.push("| 模型 | 总判定 | 通过/不通过/存疑 | 检查点数 | 子报告 |".into());
+        md.push("|---|---|---|---|---|".into());
+        for r in &cv.runs {
+            md.push(format!("| {} (`{}`) | {} | {}/{}/{} | {} | {} |", r.model_name, r.model_id, r.verdict.display(),
+                            r.passed, r.failed, r.uncertain, r.total, r.report_path.clone().unwrap_or_default()));
+        }
     }
     md.push(String::new());
     md.push("## 证据".into()); md.push(String::new());

@@ -1,0 +1,56 @@
+# Reusable GitLab CI template. Include it from your project:
+#   include:
+#     - remote: 'https://raw.githubusercontent.com/NONe1010-baaw/VouchLens/main/ci/vouchlens-judge.gitlab-ci.yml'
+#
+# Then extend `.vouchlens_judge` and set the variables below.
+# Requires a shell/self-hosted runner with `vouchlens` and a local model installed.
+# Exit codes: 0 pass, 1 fail, 2 uncertain, 3 error, 64 usage (job fails for all non-zero).
+# Set VOUCHLENS_ALLOW_UNCERTAIN=1 to let uncertain pass the job.
+
+.vouchlens_judge:
+  stage: test
+  variables:
+    VOUCHLENS_BIN: "vouchlens"
+    VOUCHLENS_MODEL: "qwen3-vl-4b"
+    VOUCHLENS_TITLE: "GitLab CI 视觉验收"
+    VOUCHLENS_EXPECTATION: ""
+    VOUCHLENS_EVIDENCE: ""       # one path per line
+    VOUCHLENS_CHECKPOINTS: ""    # one checkpoint per line
+    VOUCHLENS_ALLOW_UNCERTAIN: "0"
+  script:
+    - mkdir -p vouchlens-out
+    - |
+      set -uo pipefail
+      test -n "$VOUCHLENS_EXPECTATION" || { echo "VOUCHLENS_EXPECTATION is required" >&2; exit 64; }
+      args=(run --model "$VOUCHLENS_MODEL" --title "$VOUCHLENS_TITLE" --expect "$VOUCHLENS_EXPECTATION" --json)
+      while IFS= read -r cp; do
+        [ -z "$cp" ] && continue
+        args+=(--checkpoint "$cp")
+      done <<< "$VOUCHLENS_CHECKPOINTS"
+      while IFS= read -r ev; do
+        [ -z "$ev" ] && continue
+        case "${ev##*.}" in
+          png|jpg|jpeg|webp|bmp|gif) args+=(--image "$ev") ;;
+          wav|mp3|m4a|aac|flac|ogg|opus) args+=(--audio "$ev") ;;
+          mp4|mov|mkv|webm|avi|m4v) args+=(--video "$ev") ;;
+          *) echo "unsupported evidence extension: $ev" >&2; exit 64 ;;
+        esac
+      done <<< "$VOUCHLENS_EVIDENCE"
+      set +e
+      "$VOUCHLENS_BIN" "${args[@]}" > vouchlens-out/judgement.json
+      rc=$?
+      set -e
+      echo "$rc" > vouchlens-out/exit-code.txt
+      case "$rc" in
+        0) echo "Verdict: pass" ;;
+        1) echo "Verdict: fail" ;;
+        2) echo "Verdict: uncertain" ;;
+        *) echo "VouchLens exit $rc" ;;
+      esac
+      if [ "$rc" -eq 2 ] && [ "$VOUCHLENS_ALLOW_UNCERTAIN" = "1" ]; then exit 0; fi
+      exit "$rc"
+  artifacts:
+    when: always
+    paths:
+      - vouchlens-out/
+    expire_in: 1 week

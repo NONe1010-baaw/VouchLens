@@ -68,6 +68,9 @@ impl TestCase {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Verdict { Pass, Fail, Uncertain }
+impl Default for Verdict {
+    fn default() -> Self { Self::Uncertain }
+}
 impl Verdict {
     pub fn display(&self) -> &'static str {
         match self { Self::Pass => "通过", Self::Fail => "不通过", Self::Uncertain => "存疑" }
@@ -90,6 +93,12 @@ pub struct CheckpointVerdict {
     #[serde(default = "one")]
     pub attempts: i64,
     pub raw: Option<String>,
+    /// Raw model-reported confidence before any calibration map was applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_confidence: Option<f64>,
+    /// True when `confidence` was mapped through a fitted calibration table.
+    #[serde(default)]
+    pub confidence_calibrated: bool,
 }
 fn one() -> i64 { 1 }
 
@@ -133,6 +142,39 @@ pub struct TestRun {
     pub report_path: Option<String>,
     pub source: Option<String>,
     pub client: Option<String>,
+    /// Present when the run used multi-model cross-validation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cross_validation: Option<CrossValidationSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct ValidationRunSummary {
+    #[serde(rename = "modelID")]
+    pub model_id: String,
+    #[serde(rename = "modelName")]
+    pub model_name: String,
+    #[serde(rename = "runID")]
+    pub run_id: String,
+    pub verdict: Verdict,
+    pub passed: usize,
+    pub failed: usize,
+    pub uncertain: usize,
+    pub total: usize,
+    #[serde(rename = "reportPath")]
+    pub report_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct CrossValidationSummary {
+    pub mode: String,
+    pub models: Vec<String>,
+    pub agreement: bool,
+    pub escalated: bool,
+    #[serde(rename = "escalationModel")]
+    pub escalation_model: Option<String>,
+    pub runs: Vec<ValidationRunSummary>,
 }
 
 pub fn overall(verdicts: &[Verdict]) -> Verdict {
@@ -163,11 +205,11 @@ impl Default for TestCase {
     fn default() -> Self { Self { id: String::new(), title: String::new(), instruction: String::new(), expectation: String::new(), attachments: Vec::new(), checkpoints: None, created_at: String::new(), updated_at: String::new() } }
 }
 impl Default for CheckpointVerdict {
-    fn default() -> Self { Self { id: String::new(), name: String::new(), verdict: Verdict::Uncertain, reason: String::new(), evidence: Vec::new(), confidence: None, attempts: 1, raw: None } }
+    fn default() -> Self { Self { id: String::new(), name: String::new(), verdict: Verdict::Uncertain, reason: String::new(), evidence: Vec::new(), confidence: None, attempts: 1, raw: None, raw_confidence: None, confidence_calibrated: false } }
 }
 impl Default for EvidenceItem {
     fn default() -> Self { Self { id: String::new(), kind: String::new(), label: String::new(), time_sec: None, path: None, detail: None } }
 }
 impl Default for TestRun {
-    fn default() -> Self { Self { id: String::new(), case_id: String::new(), case_title: String::new(), model_id: String::new(), model_name: String::new(), started_at: String::new(), duration_sec: 0.0, overall: Verdict::Uncertain, checkpoints: Vec::new(), evidence: Vec::new(), report_path: None, source: None, client: None } }
+    fn default() -> Self { Self { id: String::new(), case_id: String::new(), case_title: String::new(), model_id: String::new(), model_name: String::new(), started_at: String::new(), duration_sec: 0.0, overall: Verdict::Uncertain, checkpoints: Vec::new(), evidence: Vec::new(), report_path: None, source: None, client: None, cross_validation: None } }
 }

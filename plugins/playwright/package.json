@@ -1,0 +1,17 @@
+{
+  "name": "vouchlens-playwright",
+  "version": "0.2.3",
+  "type": "module",
+  "description": "Playwright fixture + reporter that screenshots failures and asks local VouchLens to judge",
+  "license": "LicenseRef-MITNC-1.0",
+  "exports": {
+    "./reporter": "./reporter.mjs",
+    "./fixtures": "./fixtures.mjs"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.40.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": { "optional": true }
+  }
+}

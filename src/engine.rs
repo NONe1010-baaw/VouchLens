@@ -14,9 +14,11 @@ use std::time::{Duration, Instant};
 pub struct EngineManager {
     child: Mutex<Option<Child>>,
     loaded_preset: Mutex<Option<String>>,
+    /// Serializes concurrent ensure_running calls (batch worker threads share one engine).
+    start_lock: Mutex<()>,
 }
 impl Default for EngineManager {
-    fn default() -> Self { Self { child: Mutex::new(None), loaded_preset: Mutex::new(None) } }
+    fn default() -> Self { Self { child: Mutex::new(None), loaded_preset: Mutex::new(None), start_lock: Mutex::new(()) } }
 }
 
 impl EngineManager {
@@ -28,19 +30,29 @@ impl EngineManager {
     }
 
     pub fn ensure_running(&self, preset: &ModelPreset, settings: &AppSettings, progress: &mut dyn FnMut(&str)) -> Result<(), String> {
+        let _start_guard = self.start_lock.lock().map_err(|_| "引擎启动锁异常".to_string())?;
         let bin = settings.resolved_engine().ok_or_else(|| format!("找不到 llama-server 可执行文件：{}", settings.engine_binary))?;
         let model_path = preset.model_path(settings);
         let mmproj_path = preset.mmproj_path(settings);
         if !std::path::Path::new(&model_path).is_file() { return Err(format!("缺少模型文件：{}", model_path)); }
         if !std::path::Path::new(&mmproj_path).is_file() { return Err(format!("缺少模型文件：{}", mmproj_path)); }
+        let slots = settings.model_parallel.max(1);
+        let key = format!("{}:{}", preset.id, slots);
+        let stored = self.loaded_preset.lock().unwrap().clone();
 
         if let Some(alias) = Self::ready_alias(settings) {
             if alias == preset.alias {
-                *self.loaded_preset.lock().unwrap() = Some(preset.id.to_string());
-                return Ok(());
+                if stored.as_deref() == Some(key.as_str()) {
+                    return Ok(());
+                }
+                // Accept an already-running compatible server when single-slot output is enough.
+                if stored.is_none() && slots == 1 {
+                    *self.loaded_preset.lock().unwrap() = Some(key);
+                    return Ok(());
+                }
             }
         }
-        progress(&format!("启动本地模型引擎（{}）…", preset.display_name));
+        progress(&format!("启动本地模型引擎（{}，并发槽 {}）…", preset.display_name, slots));
         self.stop();
         if !wait_port_free(settings.port, Duration::from_secs(4)) {
             // 再试一次清理上次 VouchLens 留下的 llama-server（按 engine.pid）
@@ -50,7 +62,7 @@ impl EngineManager {
                 return Err(format!("端口 {} 仍被占用（可能是其它程序）", settings.port));
             }
         }
-        self.launch(preset, settings, &bin, &model_path, &mmproj_path)?;
+        self.launch(preset, settings, &bin, &model_path, &mmproj_path, slots)?;
 
         let deadline = Instant::now() + Duration::from_secs(240);
         let client = LlamaClient::new(settings.port);
@@ -58,7 +70,7 @@ impl EngineManager {
             std::thread::sleep(Duration::from_millis(400));
             if let Ok(ids) = client.models(Duration::from_secs(2)) {
                 if ids.iter().any(|a| a == preset.alias) {
-                    *self.loaded_preset.lock().unwrap() = Some(preset.id.to_string());
+                    *self.loaded_preset.lock().unwrap() = Some(key);
                     return Ok(());
                 }
             }
@@ -77,7 +89,7 @@ impl EngineManager {
         Err(format!("{} 240 秒内未就绪；日志：{}", preset.display_name, tail_log(12)))
     }
 
-    fn launch(&self, preset: &ModelPreset, settings: &AppSettings, bin: &str, model_path: &str, mmproj_path: &str) -> Result<(), String> {
+    fn launch(&self, preset: &ModelPreset, settings: &AppSettings, bin: &str, model_path: &str, mmproj_path: &str, slots: u16) -> Result<(), String> {
         let ctx = if preset.context_length > 0 { preset.context_length } else { settings.context_length };
         let log_path = Self::log_path();
         paths::ensure_parent(&log_path);
@@ -86,6 +98,7 @@ impl EngineManager {
         let mut cmd = crate::tools::hidden_command(bin);
         cmd.args([
             "-m", model_path, "--mmproj", mmproj_path, "-c", &ctx.to_string(), "-ngl", "99",
+            "--parallel", &slots.to_string(),
             "--host", "127.0.0.1", "--port", &settings.port.to_string(), "--alias", preset.alias, "--no-webui",
         ]);
         cmd.env("PATH", crate::tools::enriched_path(&settings.ffmpeg_path));

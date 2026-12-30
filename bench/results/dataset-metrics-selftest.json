@@ -1,0 +1,3382 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-30T07:00:14+00:00",
+  "dataset": "bench/dataset/manifest.jsonl",
+  "dataset_cases": 354,
+  "matched": 354,
+  "missing_prediction_ids": [],
+  "invalid_prediction_ids": [],
+  "predictions_source": "synthetic_self_test (NOT model accuracy)",
+  "synthetic_self_test": true,
+  "not_model_accuracy": true,
+  "total": 354,
+  "correct": 351,
+  "accuracy": 0.991525,
+  "abstention_rate": 0.29096,
+  "coverage": 0.70904,
+  "expected_counts": {
+    "pass": 132,
+    "fail": 119,
+    "uncertain": 103
+  },
+  "predicted_counts": {
+    "pass": 132,
+    "fail": 119,
+    "uncertain": 103
+  },
+  "confusion_matrix": {
+    "pass": {
+      "pass": 131,
+      "fail": 1,
+      "uncertain": 0
+    },
+    "fail": {
+      "pass": 0,
+      "fail": 118,
+      "uncertain": 1
+    },
+    "uncertain": {
+      "pass": 1,
+      "fail": 0,
+      "uncertain": 102
+    }
+  },
+  "macro_f1_classes_with_support": 0.991437,
+  "overall_accuracy": 0.991525,
+  "per_class": {
+    "pass": {
+      "support": 132,
+      "predicted": 132,
+      "tp": 131,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.992424,
+      "recall": 0.992424,
+      "f1": 0.992424
+    },
+    "fail": {
+      "support": 119,
+      "predicted": 119,
+      "tp": 118,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.991597,
+      "recall": 0.991597,
+      "f1": 0.991597
+    },
+    "uncertain": {
+      "support": 103,
+      "predicted": 103,
+      "tp": 102,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.990291,
+      "recall": 0.990291,
+      "f1": 0.990291
+    }
+  },
+  "binary": {
+    "pass": {
+      "positive_class": "pass",
+      "tp": 131,
+      "fp": 1,
+      "fn": 1,
+      "tn": 221,
+      "precision": 0.992424,
+      "recall": 0.992424,
+      "f1": 0.992424,
+      "false_positive_rate": 0.004505,
+      "false_negative_rate": 0.007576
+    },
+    "fail": {
+      "positive_class": "fail",
+      "tp": 118,
+      "fp": 1,
+      "fn": 1,
+      "tn": 234,
+      "precision": 0.991597,
+      "recall": 0.991597,
+      "f1": 0.991597,
+      "false_positive_rate": 0.004255,
+      "false_negative_rate": 0.008403
+    },
+    "uncertain": {
+      "positive_class": "uncertain",
+      "tp": 102,
+      "fp": 1,
+      "fn": 1,
+      "tn": 250,
+      "precision": 0.990291,
+      "recall": 0.990291,
+      "f1": 0.990291,
+      "false_positive_rate": 0.003984,
+      "false_negative_rate": 0.009709
+    }
+  },
+  "false_positive_rate_pass": 0.004505,
+  "false_negative_rate_pass": 0.007576,
+  "false_positive_rate_fail": 0.004255,
+  "false_negative_rate_fail": 0.008403,
+  "by_app_type": {
+    "audio": {
+      "total": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "abstention_rate": 0.25,
+      "coverage": 0.75,
+      "expected_counts": {
+        "pass": 4,
+        "fail": 2,
+        "uncertain": 2
+      },
+      "predicted_counts": {
+        "pass": 4,
+        "fail": 2,
+        "uncertain": 2
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 4,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 2,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 2
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "calendar": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "chat": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "dashboard": {
+      "total": 36,
+      "correct": 36,
+      "accuracy": 1.0,
+      "abstention_rate": 0.305556,
+      "coverage": 0.694444,
+      "expected_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "predicted_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 13,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 12,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 11
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 13,
+          "predicted": 13,
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 24,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 25,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "ecommerce": {
+      "total": 36,
+      "correct": 36,
+      "accuracy": 1.0,
+      "abstention_rate": 0.305556,
+      "coverage": 0.694444,
+      "expected_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "predicted_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 13,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 12,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 11
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 13,
+          "predicted": 13,
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 24,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 25,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "form": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "login": {
+      "total": 36,
+      "correct": 36,
+      "accuracy": 1.0,
+      "abstention_rate": 0.305556,
+      "coverage": 0.694444,
+      "expected_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "predicted_counts": {
+        "pass": 13,
+        "fail": 12,
+        "uncertain": 11
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 13,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 12,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 11
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 13,
+          "predicted": 13,
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 24,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 25,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "media": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "notes": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "settings": {
+      "total": 32,
+      "correct": 32,
+      "accuracy": 1.0,
+      "abstention_rate": 0.28125,
+      "coverage": 0.71875,
+      "expected_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "predicted_counts": {
+        "pass": 12,
+        "fail": 11,
+        "uncertain": 9
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 12,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 9
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 12,
+          "predicted": 12,
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 9,
+          "predicted": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 21,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "tn": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "todo": {
+      "total": 46,
+      "correct": 43,
+      "accuracy": 0.934783,
+      "abstention_rate": 0.304348,
+      "coverage": 0.695652,
+      "expected_counts": {
+        "pass": 17,
+        "fail": 15,
+        "uncertain": 14
+      },
+      "predicted_counts": {
+        "pass": 17,
+        "fail": 15,
+        "uncertain": 14
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 16,
+          "fail": 1,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 14,
+          "uncertain": 1
+        },
+        "uncertain": {
+          "pass": 1,
+          "fail": 0,
+          "uncertain": 13
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 17,
+          "predicted": 17,
+          "tp": 16,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.941176,
+          "recall": 0.941176,
+          "f1": 0.941176
+        },
+        "fail": {
+          "support": 15,
+          "predicted": 15,
+          "tp": 14,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.933333,
+          "recall": 0.933333,
+          "f1": 0.933333
+        },
+        "uncertain": {
+          "support": 14,
+          "predicted": 14,
+          "tp": 13,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.928571,
+          "recall": 0.928571,
+          "f1": 0.928571
+        }
+      },
+      "macro_f1_classes_with_support": 0.93436,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 16,
+          "fp": 1,
+          "fn": 1,
+          "tn": 28,
+          "precision": 0.941176,
+          "recall": 0.941176,
+          "f1": 0.941176,
+          "false_positive_rate": 0.034483,
+          "false_negative_rate": 0.058824
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 14,
+          "fp": 1,
+          "fn": 1,
+          "tn": 30,
+          "precision": 0.933333,
+          "recall": 0.933333,
+          "f1": 0.933333,
+          "false_positive_rate": 0.032258,
+          "false_negative_rate": 0.066667
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 13,
+          "fp": 1,
+          "fn": 1,
+          "tn": 31,
+          "precision": 0.928571,
+          "recall": 0.928571,
+          "f1": 0.928571,
+          "false_positive_rate": 0.03125,
+          "false_negative_rate": 0.071429
+        }
+      }
+    }
+  },
+  "by_evidence_type": {
+    "audio_clip": {
+      "total": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "abstention_rate": 0.25,
+      "coverage": 0.75,
+      "expected_counts": {
+        "pass": 4,
+        "fail": 2,
+        "uncertain": 2
+      },
+      "predicted_counts": {
+        "pass": 4,
+        "fail": 2,
+        "uncertain": 2
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 4,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 2,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 2
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "multi_image": {
+      "total": 16,
+      "correct": 16,
+      "accuracy": 1.0,
+      "abstention_rate": 0.5,
+      "coverage": 0.5,
+      "expected_counts": {
+        "pass": 4,
+        "fail": 4,
+        "uncertain": 8
+      },
+      "predicted_counts": {
+        "pass": 4,
+        "fail": 4,
+        "uncertain": 8
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 4,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 4,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 8
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 8,
+          "predicted": 8,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "screen_recording": {
+      "total": 10,
+      "correct": 10,
+      "accuracy": 1.0,
+      "abstention_rate": 0.3,
+      "coverage": 0.7,
+      "expected_counts": {
+        "pass": 4,
+        "fail": 3,
+        "uncertain": 3
+      },
+      "predicted_counts": {
+        "pass": 4,
+        "fail": 3,
+        "uncertain": 3
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 4,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 3,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 3
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 3,
+          "predicted": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 3,
+          "predicted": 3,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "screenshot_blurred": {
+      "total": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 20
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 20,
+          "predicted": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "screenshot_full": {
+      "total": 260,
+      "correct": 257,
+      "accuracy": 0.988462,
+      "abstention_rate": 0.192308,
+      "coverage": 0.807692,
+      "expected_counts": {
+        "pass": 100,
+        "fail": 110,
+        "uncertain": 50
+      },
+      "predicted_counts": {
+        "pass": 100,
+        "fail": 110,
+        "uncertain": 50
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 99,
+          "fail": 1,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 109,
+          "uncertain": 1
+        },
+        "uncertain": {
+          "pass": 1,
+          "fail": 0,
+          "uncertain": 49
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 100,
+          "predicted": 100,
+          "tp": 99,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.99,
+          "recall": 0.99,
+          "f1": 0.99
+        },
+        "fail": {
+          "support": 110,
+          "predicted": 110,
+          "tp": 109,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.990909,
+          "recall": 0.990909,
+          "f1": 0.990909
+        },
+        "uncertain": {
+          "support": 50,
+          "predicted": 50,
+          "tp": 49,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.98,
+          "recall": 0.98,
+          "f1": 0.98
+        }
+      },
+      "macro_f1_classes_with_support": 0.98697,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 99,
+          "fp": 1,
+          "fn": 1,
+          "tn": 159,
+          "precision": 0.99,
+          "recall": 0.99,
+          "f1": 0.99,
+          "false_positive_rate": 0.00625,
+          "false_negative_rate": 0.01
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 109,
+          "fp": 1,
+          "fn": 1,
+          "tn": 149,
+          "precision": 0.990909,
+          "recall": 0.990909,
+          "f1": 0.990909,
+          "false_positive_rate": 0.006667,
+          "false_negative_rate": 0.009091
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 49,
+          "fp": 1,
+          "fn": 1,
+          "tn": 209,
+          "precision": 0.98,
+          "recall": 0.98,
+          "f1": 0.98,
+          "false_positive_rate": 0.004762,
+          "false_negative_rate": 0.02
+        }
+      }
+    },
+    "screenshot_region": {
+      "total": 40,
+      "correct": 40,
+      "accuracy": 1.0,
+      "abstention_rate": 0.5,
+      "coverage": 0.5,
+      "expected_counts": {
+        "pass": 20,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "predicted_counts": {
+        "pass": 20,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 20,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 20
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 20,
+          "predicted": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 20,
+          "predicted": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 40,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    }
+  },
+  "by_failure_mode": {
+    "action_outcome": {
+      "total": 26,
+      "correct": 25,
+      "accuracy": 0.961538,
+      "abstention_rate": 0.961538,
+      "coverage": 0.038462,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 26
+      },
+      "predicted_counts": {
+        "pass": 1,
+        "fail": 0,
+        "uncertain": 25
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 1,
+          "fail": 0,
+          "uncertain": 25
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 26,
+          "predicted": 25,
+          "tp": 25,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.961538,
+          "f1": 0.980392
+        }
+      },
+      "macro_f1_classes_with_support": 0.980392,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 25,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.038462,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 26,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 25,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.961538,
+          "f1": 0.980392,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.038462
+        }
+      }
+    },
+    "backend_outcome": {
+      "total": 10,
+      "correct": 10,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 10
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 10
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 10
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 10,
+          "predicted": 10,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "conflicting_evidence": {
+      "total": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "abstention_rate": 0.5,
+      "coverage": 0.5,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 4,
+        "uncertain": 4
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 4,
+        "uncertain": 4
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 4,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 4
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "hover_state": {
+      "total": 10,
+      "correct": 10,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 10
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 10
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 10
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 10,
+          "predicted": 10,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 10,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "insufficient_evidence": {
+      "total": 22,
+      "correct": 22,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 22
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 22
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 22
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 22,
+          "predicted": 22,
+          "tp": 22,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 22,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 22,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 22,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "missing_element": {
+      "total": 31,
+      "correct": 31,
+      "accuracy": 1.0,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 31,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 31,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 31,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 31,
+          "predicted": 31,
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 31,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 31,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "none": {
+      "total": 132,
+      "correct": 131,
+      "accuracy": 0.992424,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 132,
+        "fail": 0,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 131,
+        "fail": 1,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 131,
+          "fail": 1,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 132,
+          "predicted": 131,
+          "tp": 131,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.992424,
+          "f1": 0.996198
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 0.996198,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 131,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.992424,
+          "f1": 0.996198,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.007576
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 131,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.007576,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 132,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "temporal_behavior": {
+      "total": 11,
+      "correct": 11,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 11
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 11
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 11
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "unreadable_evidence": {
+      "total": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "abstention_rate": 1.0,
+      "coverage": 0.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 0,
+        "uncertain": 20
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 20
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "uncertain": {
+          "support": 20,
+          "predicted": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        }
+      }
+    },
+    "wrong_color": {
+      "total": 11,
+      "correct": 11,
+      "accuracy": 1.0,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 11,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 11,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "wrong_count": {
+      "total": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 30,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 30,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 30,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 30,
+          "predicted": 30,
+          "tp": 30,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 30,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 30,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 30,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "wrong_state": {
+      "total": 12,
+      "correct": 11,
+      "accuracy": 0.916667,
+      "abstention_rate": 0.083333,
+      "coverage": 0.916667,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 12,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 11,
+        "uncertain": 1
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 1
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 12,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.916667,
+          "f1": 0.956522
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 0.956522,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 12,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.916667,
+          "f1": 0.956522,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.083333
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 11,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.083333,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "wrong_text": {
+      "total": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 20,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 20,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 20,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 20,
+          "predicted": 20,
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 20,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    },
+    "wrong_visibility": {
+      "total": 11,
+      "correct": 11,
+      "accuracy": 1.0,
+      "abstention_rate": 0.0,
+      "coverage": 1.0,
+      "expected_counts": {
+        "pass": 0,
+        "fail": 11,
+        "uncertain": 0
+      },
+      "predicted_counts": {
+        "pass": 0,
+        "fail": 11,
+        "uncertain": 0
+      },
+      "confusion_matrix": {
+        "pass": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 11,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "pass": 0,
+          "fail": 0,
+          "uncertain": 0
+        }
+      },
+      "per_class": {
+        "pass": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "fail": {
+          "support": 11,
+          "predicted": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "uncertain": {
+          "support": 0,
+          "predicted": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "macro_f1_classes_with_support": 1.0,
+      "binary": {
+        "pass": {
+          "positive_class": "pass",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        },
+        "fail": {
+          "positive_class": "fail",
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": null,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 11,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": null
+        }
+      }
+    }
+  },
+  "calibration_samples_written": 0
+}

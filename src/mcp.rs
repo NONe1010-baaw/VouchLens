@@ -2,9 +2,10 @@ use crate::catalog::{self, PRESETS};
 use crate::coordinator::{Coordinator, LiveRun};
 use crate::downloader;
 use crate::models::*;
+use crate::validation::ValidationPolicy;
 use crate::APP_VERSION;
 use serde_json::{json, Value};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const MODERN_VERSION: &str = "2026-07-28";
 pub const SUPPORTED_VERSIONS: &[&str] = &["2026-07-28"];
@@ -15,7 +16,8 @@ pub const META_CLIENT_INFO: &str = "io.modelcontextprotocol/clientInfo";
 pub const META_SERVER_INFO: &str = "io.modelcontextprotocol/serverInfo";
 
 pub const TOOL_NAMES: &[&str] = &[
-    "vouchlens_status", "vouchlens_judge", "vouchlens_run_wait", "vouchlens_run_get",
+    "vouchlens_status", "vouchlens_judge", "vouchlens_judge_batch", "vouchlens_consistency",
+    "vouchlens_run_wait", "vouchlens_run_get",
     "vouchlens_run_cancel", "vouchlens_history_list", "vouchlens_report_get",
     "vouchlens_models_list", "vouchlens_models_download",
 ];
@@ -29,7 +31,7 @@ impl MCPDispatcher {
     fn server_info(&self) -> Value { json!({"name": "vouchlens", "version": APP_VERSION, "title": "VouchLens 多模态判定器"}) }
     fn capabilities(&self) -> Value { json!({"tools": {"listChanged": false}, "resources": {"subscribe": false, "listChanged": false}}) }
     fn instructions(&self) -> &'static str {
-        "VouchLens 是多模态测试判定器：用本机 ≤4B 模型按期望结果逐检查点给出 通过/不通过/存疑。先调 vouchlens_status 看模型和权限；再调 vouchlens_judge 传期望结果和证据文件绝对路径（图片/音频/视频）；未完成时用 vouchlens_run_wait 继续等。"
+        "VouchLens 是多模态测试判定器：用本机 ≤4B 模型按期望结果逐检查点给出 通过/不通过/存疑。先调 vouchlens_status 看模型和权限；再调 vouchlens_judge 传期望结果和证据文件绝对路径（图片/音频/视频）；未完成时用 vouchlens_run_wait 继续等。批量用例用 vouchlens_judge_batch，稳定性量化用 vouchlens_consistency。"
     }
 
     pub fn handle(&self, message: &Value, require_modern: bool) -> Option<Value> {
@@ -188,6 +190,8 @@ impl MCPDispatcher {
         let out = match name {
             "vouchlens_status" => self.tool_status(),
             "vouchlens_judge" => self.tool_judge(args, client_info),
+            "vouchlens_judge_batch" => self.tool_judge_batch(args, client_info),
+            "vouchlens_consistency" => self.tool_consistency(args, client_info),
             "vouchlens_run_wait" => self.tool_run_wait(args),
             "vouchlens_run_get" => self.tool_run_get(args),
             "vouchlens_run_cancel" => self.tool_run_cancel(args),
@@ -253,6 +257,7 @@ impl MCPDispatcher {
         let cps: Vec<Value> = run.checkpoints.iter().enumerate().map(|(i, c)| {
             let mut v = json!({
                 "index": i, "name": c.name, "verdict": c.verdict.as_str(), "confidence": c.confidence,
+                "rawConfidence": c.raw_confidence, "confidenceCalibrated": c.confidence_calibrated,
                 "reason": c.reason, "evidence": c.evidence, "attempts": c.attempts
             });
             if include_raw { v["raw"] = json!(c.raw.clone().unwrap_or_default()); }
@@ -265,12 +270,13 @@ impl MCPDispatcher {
             "runId": run.id, "status": "completed", "verdict": run.overall.as_str(),
             "summary": summary, "headline": Self::headline_of(run, &summary),
             "title": if run.case_title.is_empty() { Value::Null } else { json!(run.case_title) },
-            "source": if run.source.as_deref() == Some("mcp") { "mcp" } else { "ui" },
+            "source": run.source.clone().unwrap_or_else(|| "ui".into()),
             "client": run.client,
             "checkpoints": cps, "evidence": ev,
             "model": {"id": run.model_id, "displayName": run.model_name},
             "durationSec": run.duration_sec, "createdAt": run.started_at,
-            "reportPath": run.report_path
+            "reportPath": run.report_path,
+            "crossValidation": run.cross_validation
         })
     }
     fn live_to_judgement(&self, l: &LiveRun, include_raw: bool) -> Value {
@@ -284,6 +290,7 @@ impl MCPDispatcher {
         let cps: Vec<Value> = run_ref.map(|r| r.checkpoints.iter().enumerate().map(|(i, c)| {
             let mut v = json!({
                 "index": i, "name": c.name, "verdict": c.verdict.as_str(), "confidence": c.confidence,
+                "rawConfidence": c.raw_confidence, "confidenceCalibrated": c.confidence_calibrated,
                 "reason": c.reason, "evidence": c.evidence, "attempts": c.attempts
             });
             if include_raw { v["raw"] = json!(c.raw.clone().unwrap_or_default()); }
@@ -305,7 +312,8 @@ impl MCPDispatcher {
             "model": {"id": l.model_id, "displayName": catalog::preset(&l.model_id).map(|p| p.display_name).unwrap_or(&l.model_id)},
             "durationSec": run_ref.map(|r| r.duration_sec),
             "createdAt": l.started_at,
-            "reportPath": run_ref.and_then(|r| r.report_path.clone())
+            "reportPath": run_ref.and_then(|r| r.report_path.clone()),
+            "crossValidation": run_ref.and_then(|r| r.cross_validation.clone())
         });
         if matches!(l.status.as_str(), "queued" | "running") {
             out["next"] = json!({"tool": "vouchlens_run_wait", "arguments": {"runId": l.run_id, "wait_seconds": 30}});
@@ -376,17 +384,155 @@ impl MCPDispatcher {
         let wait_seconds = args.get("wait_seconds").and_then(|v| v.as_f64()).unwrap_or(20.0).clamp(0.0, 50.0) as u64;
         let mut tc = TestCase::new(&title, &steps, &expectation, atts);
         tc.checkpoints = checkpoints;
-        let client = client_info.map(|ci| {
-            let name = ci.get("name").and_then(|v| v.as_str()).unwrap_or("mcp");
-            let ver = ci.get("version").and_then(|v| v.as_str()).unwrap_or("");
-            if ver.is_empty() { name.to_string() } else { format!("{}/{}", name, ver) }
-        });
-        let run_id = match self.coord.submit(tc, &model, "mcp", client.as_deref()) {
+        let validation = match args.get("validation").map(ValidationPolicy::from_json) {
+            Some(Ok(p)) => p,
+            Some(Err(e)) => return err_tool(e),
+            None => None,
+        };
+        let client = client_label(client_info);
+        let run_id = match self.coord.submit_with_options(tc, &model, "mcp", client.as_deref(), validation) {
             Ok(id) => id,
             Err(e) => return err_tool(e),
         };
         let live = self.coord.wait_run(&run_id, Duration::from_secs(wait_seconds));
         ok_tool(self.live_to_judgement(&live, false))
+    }
+
+    fn tool_judge_batch(&self, args: &Value, client_info: Option<&Value>) -> MCPToolOutput {
+        let Some(cases_val) = args.get("cases").and_then(|v| v.as_array()) else {
+            return err_tool("cases 必填且必须是数组".into());
+        };
+        if cases_val.is_empty() { return err_tool("cases 不能为空".into()); }
+        if cases_val.len() > crate::batch::MAX_BATCH_CASES {
+            return err_tool(format!("cases 最多 {} 条", crate::batch::MAX_BATCH_CASES));
+        }
+        let s = self.coord.settings();
+        let model = args.get("model").and_then(|v| v.as_str()).map(String::from).unwrap_or(s.default_model_id.clone());
+        let parallel = args.get("parallel").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
+        if parallel == 0 || parallel > crate::batch::MAX_BATCH_PARALLEL {
+            return err_tool(format!("parallel 必须在 1..={} 之间", crate::batch::MAX_BATCH_PARALLEL));
+        }
+        let validation = match args.get("validation").map(ValidationPolicy::from_json) {
+            Some(Ok(p)) => p,
+            Some(Err(e)) => return err_tool(e),
+            None => None,
+        };
+        let mut cases: Vec<TestCase> = Vec::new();
+        for (i, c) in cases_val.iter().enumerate() {
+            let expectation = c.get("expectation").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            if expectation.is_empty() { return err_tool(format!("cases[{}].expectation 必填", i)); }
+            let title = c.get("title").and_then(|v| v.as_str()).map(|x| x.trim().to_string())
+                .filter(|x| !x.is_empty()).unwrap_or_else(|| format!("MCP 批量判定 {}", i + 1));
+            let steps = c.get("steps").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let checkpoints: Option<Vec<String>> = c.get("checkpoints").and_then(|v| v.as_array())
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect::<Vec<_>>())
+                .filter(|v: &Vec<String>| !v.is_empty());
+            let mut tc = TestCase::new(&title, &steps, &expectation, parse_evidence_value(c));
+            tc.checkpoints = checkpoints;
+            cases.push(tc);
+        }
+        let wait_seconds = args.get("wait_seconds").and_then(|v| v.as_f64()).unwrap_or(20.0).clamp(0.0, 50.0) as u64;
+        let client = client_label(client_info);
+        let run_ids = match self.coord.submit_batch(cases, &model, "mcp", client.as_deref(), parallel, validation) {
+            Ok(ids) => ids,
+            Err(e) => return err_tool(e),
+        };
+        let deadline = Instant::now() + Duration::from_secs(wait_seconds);
+        let mut results: Vec<Value> = Vec::new();
+        let mut completed = 0usize;
+        for id in &run_ids {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let live = self.coord.wait_run(id, remaining);
+            if matches!(live.status.as_str(), "completed" | "failed" | "cancelled") { completed += 1; }
+            results.push(self.live_to_judgement(&live, false));
+        }
+        let all_done = completed == run_ids.len();
+        let mut out = json!({
+            "status": if all_done { "completed" } else { "running" },
+            "count": run_ids.len(),
+            "completed": completed,
+            "parallel": parallel,
+            "runIds": run_ids,
+            "results": results
+        });
+        if !all_done {
+            out["next"] = json!({
+                "tool": "vouchlens_run_wait",
+                "arguments": {"runId": run_ids[completed.min(run_ids.len().saturating_sub(1))], "wait_seconds": 30},
+                "hint": "按 runIds 逐个调用 vouchlens_run_wait / vouchlens_run_get"
+            });
+        }
+        ok_tool(out)
+    }
+
+    fn tool_consistency(&self, args: &Value, client_info: Option<&Value>) -> MCPToolOutput {
+        let wait_seconds = args.get("wait_seconds").and_then(|v| v.as_f64()).unwrap_or(20.0).clamp(0.0, 50.0) as u64;
+        // Analyze an existing set of repeat run IDs without starting new model calls.
+        if let Some(ids_val) = args.get("runIds").and_then(|v| v.as_array()) {
+            let ids: Vec<String> = ids_val.iter().filter_map(|v| v.as_str().map(String::from)).collect();
+            if ids.is_empty() { return err_tool("runIds 不能为空".into()); }
+            return ok_tool(self.consistency_output(&ids, None));
+        }
+        let expectation = args.get("expectation").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        if expectation.is_empty() { return err_tool("expectation 必填（或传 runIds 分析已有重复运行）".into()); }
+        let repeats = args.get("repeats").and_then(|v| v.as_u64()).unwrap_or(3) as usize;
+        if !(2..=5).contains(&repeats) { return err_tool("repeats 必须在 2..=5 之间".into()); }
+        let base_title = args.get("title").and_then(|v| v.as_str()).unwrap_or("MCP 一致性检查").trim().to_string();
+        let base_title = if base_title.is_empty() { "MCP 一致性检查".to_string() } else { base_title };
+        let steps = args.get("steps").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let checkpoints: Option<Vec<String>> = args.get("checkpoints").and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect::<Vec<_>>())
+            .filter(|v: &Vec<String>| !v.is_empty());
+        let atts = parse_evidence_value(args);
+        let s = self.coord.settings();
+        let model = args.get("model").and_then(|v| v.as_str()).map(String::from).unwrap_or(s.default_model_id.clone());
+        let validation = match args.get("validation").map(ValidationPolicy::from_json) {
+            Some(Ok(p)) => p,
+            Some(Err(e)) => return err_tool(e),
+            None => None,
+        };
+        let mut cases = Vec::new();
+        for i in 0..repeats {
+            let mut tc = TestCase::new(&format!("{}（一致性 {}/{}）", base_title, i + 1, repeats), &steps, &expectation, atts.clone());
+            tc.checkpoints = checkpoints.clone();
+            cases.push(tc);
+        }
+        let client = client_label(client_info);
+        let run_ids = match self.coord.submit_batch(cases, &model, "mcp", client.as_deref(), 1, validation) {
+            Ok(ids) => ids,
+            Err(e) => return err_tool(e),
+        };
+        let deadline = Instant::now() + Duration::from_secs(wait_seconds);
+        for id in &run_ids {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let _ = self.coord.wait_run(id, remaining);
+        }
+        let mut out = self.consistency_output(&run_ids, Some(repeats));
+        out["status"] = if out["completed"].as_u64().unwrap_or(0) as usize == run_ids.len() { json!("completed") } else { json!("running") };
+        if out["status"] == "running" {
+            out["next"] = json!({"tool": "vouchlens_consistency", "arguments": {"runIds": run_ids, "wait_seconds": 30}});
+        }
+        ok_tool(out)
+    }
+
+    fn consistency_output(&self, run_ids: &[String], planned_repeats: Option<usize>) -> Value {
+        let mut runs: Vec<TestRun> = Vec::new();
+        let mut states: Vec<Value> = Vec::new();
+        for id in run_ids {
+            let live = self.coord.live(id);
+            let run = live.as_ref().and_then(|l| l.result.clone()).or_else(|| self.coord.get_run(id));
+            let status = live.as_ref().map(|l| l.status.clone()).unwrap_or_else(|| if run.is_some() { "completed".into() } else { "unknown".into() });
+            if let Some(r) = &run { runs.push(r.clone()); }
+            states.push(json!({"runId": id, "status": status, "verdict": run.as_ref().map(|r| r.overall.as_str())}));
+        }
+        let report = if runs.is_empty() { Value::Null } else { serde_json::to_value(crate::consistency::analyze(&runs)).unwrap_or(Value::Null) };
+        json!({
+            "runIds": run_ids,
+            "repeats": planned_repeats.unwrap_or(run_ids.len()),
+            "completed": runs.len(),
+            "runs": states,
+            "consistency": report
+        })
     }
 
     fn tool_run_wait(&self, args: &Value) -> MCPToolOutput {
@@ -528,6 +674,28 @@ impl MCPDispatcher {
     pub fn models_list_value(&self) -> Value { self.tool_models_list().structured }
 }
 
+fn client_label(client_info: Option<&Value>) -> Option<String> {
+    client_info.map(|ci| {
+        let name = ci.get("name").and_then(|v| v.as_str()).unwrap_or("mcp");
+        let ver = ci.get("version").and_then(|v| v.as_str()).unwrap_or("");
+        if ver.is_empty() { name.to_string() } else { format!("{}/{}", name, ver) }
+    })
+}
+
+fn parse_evidence_value(args: &Value) -> Vec<Attachment> {
+    let mut atts: Vec<Attachment> = Vec::new();
+    if let Some(arr) = args.get("evidence").and_then(|v| v.as_array()) {
+        for item in arr {
+            let Some(path) = item.get("path").and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty()) else { continue; };
+            let kind = AttachmentKind::from_ext(path).unwrap_or(AttachmentKind::Image);
+            let mut a = Attachment::new(path, kind);
+            a.note = item.get("note").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            atts.push(a);
+        }
+    }
+    atts
+}
+
 fn capabilities_of(p: &catalog::ModelPreset) -> Vec<&'static str> {
     let mut v = vec!["text", "image"];
     if p.supports_audio { v.push("audio"); }
@@ -551,11 +719,13 @@ fn tools() -> Value {
             "summary": {"type": "object", "properties": {"passed":{"type":"integer"},"failed":{"type":"integer"},"uncertain":{"type":"integer"},"total":{"type":"integer"}}},
             "headline": {"type": ["string","null"]},
             "title": {"type": ["string","null"]},
-            "source": {"type": "string", "enum": ["ui","mcp"]},
+            "source": {"type": "string", "enum": ["ui","mcp","cli"]},
             "client": {"type": ["string","null"]},
             "checkpoints": {"type": "array", "items": {"type": "object", "properties": {
                 "index":{"type":"integer"},"name":{"type":"string"},"verdict":{"type":"string","enum":["pass","fail","uncertain"]},
-                "confidence":{"type":["number","null"]},"reason":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}},
+                "confidence":{"type":["number","null"]},"rawConfidence":{"type":["number","null"]},
+                "confidenceCalibrated":{"type":"boolean"},
+                "reason":{"type":"string"},"evidence":{"type":"array","items":{"type":"string"}},
                 "attempts":{"type":"integer"},"raw":{"type":"string"}
             }}},
             "evidence": {"type": "array", "items": {"type": "object", "properties": {
@@ -566,6 +736,7 @@ fn tools() -> Value {
             "durationSec": {"type": ["number","null"]},
             "createdAt": {"type": "string"},
             "reportPath": {"type": ["string","null"]},
+            "crossValidation": {"type": ["object","null"]},
             "next": {"type": "object", "properties": {"tool":{"type":"string"},"arguments":{"type":"object"}}}
         }
     });
@@ -590,10 +761,61 @@ fn tools() -> Value {
                 "checkpoints": {"type": "array", "maxItems": 12, "items": {"type": "string"}, "description": "可选：自己列检查点；不传则由 VouchLens 从期望结果拆"},
                 "evidence": evidence_input,
                 "model": {"type": "string", "enum": ["qwen3-vl-4b","lfm3-omni-2b","qwen3.5-4b"], "description": "不传用设置里的默认模型。看图/截图优先 qwen3-vl-4b（视觉最准）；音频、带声音的录屏优先 lfm3-omni-2b"},
+                "validation": {"type": "object", "description": "可选多模型交叉验证策略", "properties": {
+                    "mode": {"type": "string", "enum": ["off","require_all","escalate_on_disagreement"]},
+                    "models": {"type": "array", "items": {"type": "string", "enum": ["qwen3-vl-4b","lfm3-omni-2b","qwen3.5-4b"]}},
+                    "escalationModel": {"type": "string", "enum": ["qwen3-vl-4b","lfm3-omni-2b","qwen3.5-4b"]}
+                }},
                 "wait_seconds": {"type": "number", "minimum": 0, "maximum": 50, "default": 20, "description": "最多同步等多少秒；超时返回 running 和 next 提示"}
             }},
-            "outputSchema": judgement_output,
+            "outputSchema": judgement_output.clone(),
             "annotations": ann("发起判定", false, false, false, false)
+        },
+        {
+            "name": "vouchlens_judge_batch", "title": "批量发起判定",
+            "description": "一次提交多个测试用例（每个用例可带多个检查点和多个证据文件）批量判定。parallel 控制同步工作线程数（1-4，默认 1，内存小请保持 1；parallel>1 时批次内需同一模型）。未完成时按返回的 runIds 用 vouchlens_run_wait / vouchlens_run_get 继续等。",
+            "inputSchema": {"type": "object", "required": ["cases"], "additionalProperties": false, "properties": {
+                "cases": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "object", "required": ["expectation"], "additionalProperties": false, "properties": {
+                    "title": {"type": "string", "maxLength": 120},
+                    "expectation": {"type": "string", "minLength": 1, "maxLength": 4000},
+                    "steps": {"type": "string", "maxLength": 4000},
+                    "checkpoints": {"type": "array", "maxItems": 12, "items": {"type": "string"}},
+                    "evidence": evidence_input
+                }}},
+                "model": {"type": "string", "enum": ["qwen3-vl-4b","lfm3-omni-2b","qwen3.5-4b"], "description": "整批共用模型；不传用默认模型"},
+                "parallel": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1, "description": "并发工作线程数；内存小于 4GB 建议保持 1"},
+                "validation": {"type": "object", "properties": {
+                    "mode": {"type": "string", "enum": ["off","require_all","escalate_on_disagreement"]},
+                    "models": {"type": "array", "items": {"type": "string"}},
+                    "escalationModel": {"type": "string"}
+                }},
+                "wait_seconds": {"type": "number", "minimum": 0, "maximum": 50, "default": 20}
+            }},
+            "outputSchema": {"type": "object", "properties": {
+                "status": {"type": "string"}, "count": {"type": "integer"}, "completed": {"type": "integer"},
+                "parallel": {"type": "integer"}, "runIds": {"type": "array", "items": {"type": "string"}},
+                "results": {"type": "array", "items": judgement_output},
+                "next": {"type": "object"}
+            }},
+            "annotations": ann("批量发起判定", false, false, false, false)
+        },
+        {
+            "name": "vouchlens_consistency", "title": "稳定性/一致性检查",
+            "description": "对同一用例和同一证据重复判定 2-5 次，量化整体与各检查点的判定一致率、熵和分歧点。传 expectation 发起新重复运行；传 runIds 只分析已有重复运行，不重新推理。",
+            "inputSchema": {"type": "object", "additionalProperties": false, "properties": {
+                "expectation": {"type": "string", "maxLength": 4000},
+                "title": {"type": "string", "maxLength": 120},
+                "steps": {"type": "string", "maxLength": 4000},
+                "checkpoints": {"type": "array", "maxItems": 12, "items": {"type": "string"}},
+                "evidence": evidence_input,
+                "model": {"type": "string", "enum": ["qwen3-vl-4b","lfm3-omni-2b","qwen3.5-4b"]},
+                "repeats": {"type": "integer", "minimum": 2, "maximum": 5, "default": 3},
+                "runIds": {"type": "array", "items": {"type": "string"}},
+                "validation": {"type": "object"},
+                "wait_seconds": {"type": "number", "minimum": 0, "maximum": 50, "default": 20}
+            }},
+            "outputSchema": {"type": "object"},
+            "annotations": ann("稳定性检查", false, false, false, false)
         },
         {
             "name": "vouchlens_run_wait", "title": "等待判定",
@@ -601,7 +823,7 @@ fn tools() -> Value {
             "inputSchema": {"type": "object", "required": ["runId"], "additionalProperties": false, "properties": {
                 "runId": {"type": "string"}, "wait_seconds": {"type": "number", "minimum": 0, "maximum": 55, "default": 30}
             }},
-            "outputSchema": judgement_output,
+            "outputSchema": judgement_output.clone(),
             "annotations": ann("等待判定", true, false, true, false)
         },
         {
@@ -610,7 +832,7 @@ fn tools() -> Value {
             "inputSchema": {"type": "object", "required": ["runId"], "additionalProperties": false, "properties": {
                 "runId": {"type": "string"}, "include_raw": {"type": "boolean", "default": false}
             }},
-            "outputSchema": judgement_output,
+            "outputSchema": judgement_output.clone(),
             "annotations": ann("查看判定", true, false, true, false)
         },
         {
@@ -684,4 +906,29 @@ pub fn validate_mcp_http_headers(body: &Value, headers: &std::collections::HashM
     let pv = match headers.get("mcp-protocol-version") { Some(v) if !v.is_empty() => v, _ => return Some((-32020, "Missing required header: MCP-Protocol-Version".into())) };
     if !SUPPORTED_VERSIONS.contains(&pv.as_str()) { return Some((-32022, format!("Unsupported protocol version: {}", pv))); }
     None
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tools_list_matches_registry_and_has_new_capabilities() {
+        let t = tools();
+        let arr = t.as_array().cloned().unwrap_or_else(|| t["tools"].as_array().cloned().unwrap_or_default());
+        let names: Vec<&str> = arr.iter().filter_map(|x| x["name"].as_str()).collect();
+        assert_eq!(names, TOOL_NAMES);
+        assert!(names.contains(&"vouchlens_judge_batch"));
+        assert!(names.contains(&"vouchlens_consistency"));
+        let judge = arr.iter().find(|x| x["name"] == "vouchlens_judge").unwrap();
+        assert!(judge["inputSchema"]["properties"].get("validation").is_some());
+        assert!(judge["inputSchema"]["properties"]["checkpoints"]["maxItems"] == 12);
+        let batch = arr.iter().find(|x| x["name"] == "vouchlens_judge_batch").unwrap();
+        assert_eq!(batch["inputSchema"]["properties"]["parallel"]["maximum"], 4);
+        assert!(batch["inputSchema"]["properties"]["cases"]["items"]["properties"].get("evidence").is_some());
+        let cons = arr.iter().find(|x| x["name"] == "vouchlens_consistency").unwrap();
+        assert!(cons["inputSchema"]["properties"].get("repeats").is_some());
+        assert!(cons["inputSchema"]["properties"].get("runIds").is_some());
+    }
 }

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vouchlens-pytest"
+version = "0.2.3"
+description = "Pytest reporter that screenshots failures and asks local VouchLens to judge"
+requires-python = ">=3.9"
+license = { text = "LicenseRef-MITNC-1.0" }
+
+[project.entry-points.pytest11]
+vouchlens = "vouchlens_pytest"
+
+[tool.setuptools]
+py-modules = ["vouchlens_core", "vouchlens_pytest"]

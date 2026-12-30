@@ -16,8 +16,27 @@ pub mod downloader;
 pub mod coordinator;
 pub mod mcp;
 pub mod control;
+pub mod calibration;
+pub mod validation;
+pub mod consistency;
+pub mod batch;
 
-pub const APP_VERSION: &str = "0.2.2";
+pub const APP_VERSION: &str = "0.2.3";
 pub const APP_NAME: &str = "VouchLens";
 pub const BUNDLE_ID: &str = "com.vouchlens.desktop";
 pub const CONTROL_PORT: u16 = 11436;
+
+/// CLI process exit codes (stable contract for CI/plugins).
+pub const EXIT_PASS: i32 = 0;
+pub const EXIT_FAIL: i32 = 1;
+pub const EXIT_UNCERTAIN: i32 = 2;
+pub const EXIT_ERROR: i32 = 3;
+pub const EXIT_USAGE: i32 = 64;
+
+pub fn exit_code_for_verdict(v: crate::models::Verdict) -> i32 {
+    match v {
+        crate::models::Verdict::Pass => EXIT_PASS,
+        crate::models::Verdict::Fail => EXIT_FAIL,
+        crate::models::Verdict::Uncertain => EXIT_UNCERTAIN,
+    }
+}

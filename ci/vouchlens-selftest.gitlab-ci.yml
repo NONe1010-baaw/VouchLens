@@ -1,0 +1,23 @@
+# Reusable GitLab CI self-test template (no model required).
+#   include:
+#     - remote: 'https://raw.githubusercontent.com/NONe1010-baaw/VouchLens/main/ci/vouchlens-selftest.gitlab-ci.yml'
+
+.vouchlens_selftest:
+  stage: test
+  image: rust:1.82-bookworm
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-image0-dev libxcb-randr0-dev libxcb-xinerama0-dev libxcb-xkb-dev libdbus-1-dev python3-pil ffmpeg
+  script:
+    - cargo build --locked --bin vouchlens
+    - cargo test --locked
+    - python3 bench/build_dataset.py
+    - python3 bench/evaluate_dataset.py --inventory-only
+    - python3 bench/evaluate_dataset.py --self-test
+  artifacts:
+    when: always
+    paths:
+      - bench/dataset/manifest.jsonl
+      - bench/results/dataset-inventory.json
+      - bench/results/dataset-metrics-selftest.json
+    expire_in: 1 week

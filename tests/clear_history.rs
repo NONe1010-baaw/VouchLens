@@ -11,7 +11,7 @@ fn run(id: &str) -> TestRun {
         model_id: "qwen3-vl-4b".into(), model_name: "Qwen3-VL-4B".into(),
         started_at: "2026-12-30T05:00:00Z".into(), duration_sec: 1.0,
         overall: Verdict::Pass, checkpoints: vec![], evidence: vec![],
-        report_path: None, source: Some("ui".into()), client: None,
+        report_path: None, source: Some("ui".into()), client: None, cross_validation: None,
     }
 }
 

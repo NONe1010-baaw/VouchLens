@@ -7,7 +7,7 @@ and VouchLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report
 
 > The complete Chinese design document with every JSON schema and example lives in
 > [`VouchLens-MCP操作协议.md`](VouchLens-MCP操作协议.md). This page is a practical English
-> summary of what version 0.2.2 implements (Rust + Slint, macOS / Windows / Linux).
+> summary of what version 0.2.3 implements (Rust + Slint, macOS / Windows / Linux).
 
 ## Transports
 
@@ -27,12 +27,14 @@ also send `MCP-Protocol-Version`, `Mcp-Method` and (for `tools/call` / `resource
 `Mcp-Name`; a missing or mismatched header returns `-32020 HeaderMismatch`.
 Unsupported versions return `-32022`.
 
-## Tools (fixed order, 9)
+## Tools (fixed order, 11)
 
 | Tool | Purpose |
 | --- | --- |
 | `vouchlens_status` | Engine state, active run, model availability, MCP status. Read-only. |
-| `vouchlens_judge` | Submit `expectation` (required), `title`, `steps`, optional `checkpoints[]`, `evidence[{path, note}]`, `model`, `wait_seconds` (0–50, default 20). Returns `JudgementResult`; if not finished, returns `runId` + `next` hint. |
+| `vouchlens_judge` | Submit `expectation` (required), `title`, `steps`, optional `checkpoints[]` (max 12), `evidence[{path, note}]`, `model`, optional `validation` cross-validation policy, `wait_seconds` (0–50, default 20). Returns `JudgementResult`; if not finished, returns `runId` + `next` hint. |
+| `vouchlens_judge_batch` | Submit up to 128 cases with `parallel` 1–4 (default 1), shared `model`, optional `validation`; each case has `expectation`, `title`, `steps`, `checkpoints[]`, `evidence[]`. Returns `runIds[]` and per-case `results[]`. |
+| `vouchlens_consistency` | Repeat the same case 2–5 times (`repeats`, default 3) or analyze existing `runIds[]`; returns agreement, verdict distribution, entropy and unstable checkpoints. |
 | `vouchlens_run_wait` | Wait for a run (`runId`, `wait_seconds` 0–55, default 30). |
 | `vouchlens_run_get` | Fetch a run immediately (`runId`, `include_raw`). Works for UI-started runs too. |
 | `vouchlens_run_cancel` | Cancel a queued/running run. Same path as the UI's cancel button. |
@@ -55,6 +57,7 @@ Tool results contain `content: [{type: "text", text}]` for the model and a
   "summary": { "passed": 1, "failed": 1, "uncertain": 0, "total": 2 },
   "checkpoints": [
     { "index": 1, "name": "…", "verdict": "pass", "confidence": 0.95,
+      "rawConfidence": 0.95, "confidenceCalibrated": false,
       "reason": "…", "evidence": ["shot-01.png"] }
   ],
   "evidence": [ { "kind": "image", "label": "shot-01.png", "path": "…", "detail": "1200×800" } ],

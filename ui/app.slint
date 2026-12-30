@@ -300,9 +300,14 @@ export component AppWindow inherits Window {
     in-out property <string> set-ffmpeg: "ffmpeg";
     in-out property <string> set-models-root: "~/models";
     in-out property <string> set-whisper-model: "~/models/asr/whisper/ggml-large-v3-turbo.bin";
+    in-out property <string> set-calibration: "";
+    in-out property <string> set-parallel: "1";
+    in-out property <string> set-verify-models: "";
+    in-out property <string> set-verify-policy: "off";
+    in-out property <string> set-escalate-model: "";
     in-out property <string> ai-config: "";
     in-out property <string> storage-info: "";
-    in-out property <string> footer-version: "v0.2.1 · Rust + Slint";
+    in-out property <string> footer-version: "v0.2.2 · Rust + Slint";
 
     callback start_clicked();
     callback cancel_clicked();
@@ -313,7 +318,7 @@ export component AppWindow inherits Window {
     callback select_history_clicked(int);
     callback clear_history_clicked();
     callback download_model_clicked(string);
-    callback save_settings_clicked(string, string, string, string);
+    callback save_settings_clicked(string, string, string, string, string, string, string, string, string);
     callback refresh_models_clicked();
 
     HorizontalLayout {
@@ -651,6 +656,24 @@ export component AppWindow inherits Window {
                             InputBox { text <=> root.set-models-root; placeholder: "~/models"; }
                             Text { text: "whisper 语音转写模型路径"; color: Theme.muted; font-size: 11px; }
                             InputBox { text <=> root.set-whisper-model; placeholder: "~/models/asr/whisper/ggml-large-v3-turbo.bin"; }
+                            Text { text: "校准表文件（留空 = 不校准置信度；先用 vouchlens calibrate 生成）"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-calibration; placeholder: "校准表 JSON 路径，可留空"; }
+                            Text { text: "批量并发槽位（1-4；内存紧张请保持 1）"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-parallel; placeholder: "1"; }
+                            Text { text: "多模型交叉验证：投票模型（逗号分隔，如 qwen3-vl-4b,lfm3-omni-2b）"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-verify-models; placeholder: "留空 = 关闭交叉验证"; }
+                            Text { text: "交叉验证策略（点击切换）：" + root.set-verify-policy; color: Theme.muted; font-size: 11px; }
+                            ActionButton {
+                                label: "切换策略";
+                                width: 130px;
+                                clicked => {
+                                    if root.set-verify-policy == "off" { root.set-verify-policy = "require_all"; }
+                                    else if root.set-verify-policy == "require_all" { root.set-verify-policy = "escalate_on_disagreement"; }
+                                    else { root.set-verify-policy = "off"; }
+                                }
+                            }
+                            Text { text: "分歧升级模型（仅 escalate_on_disagreement 需要）"; color: Theme.muted; font-size: 11px; }
+                            InputBox { text <=> root.set-escalate-model; placeholder: "例如 qwen3-vl-4b"; }
                             Text { text: "llama-server 端口 11435 · 控制服务端口 11436 · 数据目录 " + root.storage-info; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
                             HorizontalLayout {
                                 spacing: 10px;
@@ -658,7 +681,7 @@ export component AppWindow inherits Window {
                                     label: "保存设置";
                                     width: 130px;
                                     primary: true;
-                                    clicked => { root.save_settings_clicked(root.set-engine, root.set-ffmpeg, root.set-models-root, root.set-whisper-model); }
+                                    clicked => { root.save_settings_clicked(root.set-engine, root.set-ffmpeg, root.set-models-root, root.set-whisper-model, root.set-calibration, root.set-parallel, root.set-verify-models, root.set-verify-policy, root.set-escalate-model); }
                                 }
                                 ActionButton { label: "刷新模型状态"; width: 130px; clicked => { root.refresh_models_clicked(); } }
                             }

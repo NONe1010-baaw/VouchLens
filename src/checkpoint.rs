@@ -1,5 +1,5 @@
 use crate::models::TestCase;
-pub const MAX_CHECKPOINTS: usize = 6;
+pub const MAX_CHECKPOINTS: usize = 12;
 
 pub fn checkpoints_for(tc: &TestCase) -> Vec<String> {
     if let Some(explicit) = &tc.checkpoints {
@@ -94,7 +94,7 @@ mod tests {
     fn falls_back_to_single_expectation_and_caps() {
         let pts = checkpoints_for(&case("界面正常显示", ""));
         assert_eq!(pts, vec!["期望结果是否成立：界面正常显示"]);
-        let many = (1..=10).map(|i| format!("{}. 点{i}", i)).collect::<Vec<_>>().join("\n");
+        let many = (1..=20).map(|i| format!("{}. 点{i}", i)).collect::<Vec<_>>().join("\n");
         assert_eq!(checkpoints_for(&case(&many, "")).len(), MAX_CHECKPOINTS);
     }
 }

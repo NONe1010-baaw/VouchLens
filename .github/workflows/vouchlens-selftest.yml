@@ -1,0 +1,61 @@
+name: VouchLens self-test (reusable)
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-image0-dev libxcb-randr0-dev \
+            libxcb-xinerama0-dev libxcb-xkb-dev libdbus-1-dev \
+            python3-pil ffmpeg
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build and test (no model required)
+        run: |
+          cargo build --locked --bin vouchlens
+          cargo test --locked
+
+      - name: CLI exit-code smoke test
+        run: |
+          set +e
+          ./target/debug/vouchlens --help >/dev/null; rc_help=$?
+          ./target/debug/vouchlens run --model qwen3-vl-4b >/dev/null 2>&1; rc_usage=$?
+          set -e
+          test "$rc_help" -eq 0
+          test "$rc_usage" -eq 64
+
+      - name: Build dataset and run metric self-test (synthetic, not model accuracy)
+        run: |
+          python3 bench/build_dataset.py
+          python3 bench/evaluate_dataset.py --inventory-only
+          python3 bench/evaluate_dataset.py --self-test
+
+      - name: Upload dataset + self-test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vouchlens-bench-selftest
+          path: |
+            bench/dataset/manifest.jsonl
+            bench/results/dataset-inventory.json
+            bench/results/dataset-metrics-selftest.json
+          if-no-files-found: error

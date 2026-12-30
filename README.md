@@ -54,6 +54,10 @@ Typical loop: agent changes code → captures a screenshot or records the flow �
 - **Model management:** [`Resources/model_link.json`](Resources/model_link.json) lists sizes and SHA-256 hashes; missing models can be downloaded from the UI or MCP with resume and multi-mirror fallback (Doubao CDN → ModelScope → HuggingFace).
 - **One shared database:** UI, CLI, and MCP runs all go into the same SQLite database and the same history view (AI-triggered runs carry an `AI` badge).
 - **No OS permissions required:** VouchLens never records the screen or microphone itself; it only reads evidence files you pass in.
+- **Batch + cross-validation:** CLI `batch` / MCP `vouchlens_judge_batch` run multiple checkpoints and evidence files (`--parallel 1-4`, default 1 to stay memory-safe); multi-model `require_all` or `escalate_on_disagreement` keeps disagreements honest.
+- **Calibration + consistency:** `vouchlens calibrate` fits a calibration map from labelled samples and records raw/calibrated confidence; `vouchlens consistency` repeats a judgement and reports agreement, entropy and unstable checkpoints.
+- **Explicit exit codes:** CLI `run`: `0=pass / 1=fail / 2=uncertain / 3=execution or config error / 64=usage error`.
+- **CI + test-framework hooks:** reusable GitHub Actions / GitLab CI templates plus Pytest and Playwright failure-screenshot-and-judge plugins.
 - **Fully synchronous threads:** no async runtime; the model engine starts on demand and is cleaned up on exit.
 
 ## Platforms & requirements
@@ -113,6 +117,9 @@ target/release/vouchlens models          # list models and availability
 target/release/vouchlens status          # engine status
 target/release/vouchlens run --expect "A success toast appears" --image /tmp/a.png --model qwen3-vl-4b
 target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens batch --file batch.json --parallel 1 --json --out batch-result.json
+target/release/vouchlens consistency --expect "..." --image /tmp/a.png --repeat 3 --json
+target/release/vouchlens calibrate --input samples.jsonl --output calibration.json --report calib-report.json
 target/release/vouchlens stop            # stop the local engine
 ```
 
@@ -138,7 +145,7 @@ Configure the stdio bridge in any MCP-capable client (adjust the path to your in
 
 The bridge starts `vouchlens-app --headless` from the same directory when needed (hidden console window on Windows, no focus stealing), then talks to the local control service on `127.0.0.1:11436` with a random token stored in `control.json` in the data directory (mode 0600 on Unix).
 
-**Tools:** `vouchlens_status`, `vouchlens_judge`, `vouchlens_run_wait`, `vouchlens_run_get`, `vouchlens_run_cancel`, `vouchlens_history_list`, `vouchlens_report_get`, `vouchlens_models_list`, `vouchlens_models_download`.
+**Tools (11):** `vouchlens_status`, `vouchlens_judge`, `vouchlens_judge_batch`, `vouchlens_consistency`, `vouchlens_run_wait`, `vouchlens_run_get`, `vouchlens_run_cancel`, `vouchlens_history_list`, `vouchlens_report_get`, `vouchlens_models_list`, `vouchlens_models_download`. `vouchlens_judge` accepts optional `validation`; `vouchlens_judge_batch` runs batches; `vouchlens_consistency` quantifies repeat stability.
 **Resources:** `vouchlens://status`, `vouchlens://models`, `vouchlens://runs`, `vouchlens://runs/{runId}/report`, `vouchlens://runs/{runId}/result`.
 
 Full schemas, error codes, and examples: [docs/mcp-protocol.en.md](docs/mcp-protocol.en.md).
@@ -194,35 +201,40 @@ Evidence (image / audio / video)
 
 ## Known limits
 
-- One judgement runs at a time per machine (4 queued; the 6th concurrent request returns `queue_full`).
+- One normal judgement runs at a time per machine (4 queued; the 6th concurrent request returns `queue_full`); batches run exclusively (one batch up to 128 cases) with `parallel 1-4` slots (keep 1 on machines under 4 GB RAM).
 - Local 4B models fit spot checks and evidence-based acceptance, **not** high-volume CI gating; a run takes seconds to tens of seconds depending on evidence size and model.
 - Audio inside videos needs an audio-capable model (`lfm3-omni-2b`); other models rely on local `whisper-cli`.
 - MCP `notifications/progress` and `prompts` are not implemented; poll with `vouchlens_run_wait` / `vouchlens_run_get`.
 - Long videos are sampled (6–8 frames by default) to bound context.
-- **Uncalibrated:** confidence is self-reported by the model. The 9-case sanity benchmark is not a calibrated accuracy figure.
+- **Uncalibrated by default:** raw confidence is model self-reported; only after fitting a calibration map on labelled samples and enabling it (Settings / CLI / MCP) are checkpoints marked `confidenceCalibrated=true`. No accuracy numbers are claimed until the 354-case dataset is actually run with a local model.
 - macOS builds are ad-hoc signed and not notarized; distribution requires a Developer ID identity and notarization. Windows binaries are unsigned and may trigger SmartScreen.
 
 ## Benchmark
 
-`bench/` contains 9 human-labelled cases (3 pass / 3 fail / 3 uncertain, using real screenshots in `docs/`) and a runner:
+`bench/` contains a 9-case real-UI sanity benchmark and a reproducible 354-case labelled dataset (classified by app type / evidence type / failure mode):
 
 ```bash
-python3 bench/run_bench.py --model qwen3-vl-4b
+python3 bench/run_bench.py --model qwen3-vl-4b          # 9-case sanity
+python3 bench/build_dataset.py                         # rebuild 354 synthetic-evidence cases
+python3 bench/evaluate_dataset.py --inventory-only     # integrity inventory
+python3 bench/evaluate_dataset.py --self-test          # metric math self-test (synthetic, NOT model accuracy)
+python3 bench/run_dataset.py --model qwen3-vl-4b       # real predictions once a model is available
 ```
 
-Each case's runId, verdict, reasons, and duration are written to `bench/results/`. The recorded `qwen3-vl-4b` run is a sanity baseline only, not calibrated accuracy.
+Each case's runId, verdict, reasons, and duration are written to `bench/results/`. The 354-case dataset has not been run with a real model under the current 1.8 GB memory budget, so no accuracy / false-positive / false-negative numbers are claimed; see [bench/README.md](bench/README.md) for annotation format and metrics.
 
 ## Roadmap
 
-- A larger labelled benchmark (harder screenshots, false-pass rate, per-model breakdown).
-- Export / CI integration and batch judging.
+- Run the 354-case dataset with real models, hold-out calibration, and per-model/evidence breakdown.
+- Add real-application screenshots and harder failure modes.
 - Installers and auto-update (Windows installer, Linux AppImage / deb).
 - English translation of the remaining Chinese design docs.
 
 ## Documentation
 
 - Index: [docs/README.md](docs/README.md)
-- [v0.2.2 release notes](docs/0.2.2-更新说明.md) (Rust + Slint three-platform app, clear history, refreshed UI assets)
+- [v0.2.3 task delivery notes](docs/0.2.3-任务交付说明.md) (354-case dataset, calibration, consistency, batch, exit codes, CI templates, Pytest/Playwright plugins, cross-validation)
+- [v0.2.2 release notes](docs/0.2.2-更新说明.md) (bundled runtime)
 - [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md)
 - [Benchmark](bench/README.md) · [Launch checklist](docs/launch-checklist.md)
 - Full history: [CHANGELOG.md](CHANGELOG.md)

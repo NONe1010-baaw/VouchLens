@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.3 — 2026-12-30
+
+- **Benchmark dataset expanded from 9 to 354 labelled cases** — deterministic Pillow/ffmpeg evidence (no generative model), classified by 11 app types / 6 evidence types / 14 failure modes, with per-checkpoint labels; `bench/build_dataset.py`, `bench/run_dataset.py`, `bench/evaluate_dataset.py` produce machine-readable confusion matrices, per-class precision/recall/F1, false-positive/negative rates, abstention/coverage and per-slice metrics. A synthetic `--self-test` validates metric math and is explicitly marked `not_model_accuracy: true`; no real model was run under the 1.8 GB memory budget.
+- **Confidence calibration** — `vouchlens calibrate` fits a PAVA isotonic map with reliability bins and ECE; `calibrationFile` setting / CLI `--calibration` / MCP apply it per checkpoint, exposing `rawConfidence`, calibrated `confidence` and `confidenceCalibrated`. In-sample ECE is labelled as such; no accuracy claims before hold-out validation.
+- **Verdict consistency** — `vouchlens consistency` CLI and MCP `vouchlens_consistency` repeat a case 2–10 (CLI) / 2–5 (MCP) times and report overall/per-checkpoint agreement, entropy and unstable checkpoints.
+- **Batch judging** — CLI `batch --file` and MCP `vouchlens_judge_batch` support multi-checkpoint + multi-evidence batches (max 128 cases, 12 checkpoints/case), synchronous worker pool with `parallel 1–4` (default 1) and llama-server `--parallel` slots; batch is exclusive and cancellable; aggregation exit codes 0/1/2/3.
+- **CLI exit-code semantics** — `run`: 0 pass, 1 fail, 2 uncertain, 3 execution/config error, 64 usage error; CLI runs now save to the shared SQLite store so UI/CLI/MCP history stays consistent.
+- **CI + test-framework integrations** — reusable GitHub Actions workflows (`.github/workflows/vouchlens-selftest.yml`, `vouchlens-judge.yml`), GitLab CI templates (`ci/`), Pytest plugin (`plugins/pytest`) and Playwright fixture + reporter (`plugins/playwright`) that screenshot failures and run the local judge.
+- **Multi-model cross-validation** — `require_all` and `escalate_on_disagreement` policies supported by settings/UI, CLI (`--verify-models`, `--verify-policy`, `--escalate-model`) and MCP (`validation`); disagreements remain uncertain, never silently binarized.
+- **UI parity** — Settings › Advanced adds calibration file, batch slots, cross-validation models/policy/escalation model; max checkpoints raised from 6 to 12.
+- **Tests** — 21 library tests + CLI contract (`tests/cli_contract.rs`) + store/runtime integration tests; Python core unittest (4) and Node `node --test` (3) for plugins; dataset integrity check passes.
+
 ## 0.2.2 — 2026-12-30
 
 - **Bundled runtime** — release packages now ship `llama-server` (llama.cpp `b13810`), `ffmpeg`, and `ffprobe` with their shared libraries; users no longer install them separately.

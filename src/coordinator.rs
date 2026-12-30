@@ -1,8 +1,10 @@
 use crate::catalog;
 use crate::engine::EngineManager;
 use crate::models::*;
-use crate::runner;
+use crate::batch;
+use crate::runner::{self, RunOptions};
 use crate::settings::AppSettings;
+use crate::validation::ValidationPolicy;
 use crate::store::Store;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,11 +31,13 @@ struct Job {
     model_id: String,
     source: String,
     client: Option<String>,
+    validation: Option<ValidationPolicy>,
 }
 
 struct QueueState {
     jobs: VecDeque<Job>,
     active: Option<String>,
+    batch_active: bool,
     shutdown: bool,
 }
 
@@ -59,7 +63,7 @@ impl Coordinator {
             settings: RwLock::new(settings),
             store,
             engine: Arc::new(EngineManager::new()),
-            queue: Mutex::new(QueueState { jobs: VecDeque::new(), active: None, shutdown: false }),
+            queue: Mutex::new(QueueState { jobs: VecDeque::new(), active: None, batch_active: false, shutdown: false }),
             cv: Condvar::new(),
             live: Mutex::new(HashMap::new()),
             cancel_flags: Mutex::new(HashMap::new()),
@@ -88,6 +92,11 @@ impl Coordinator {
     }
 
     pub fn submit(&self, case: TestCase, model_id: &str, source: &str, client: Option<&str>) -> Result<String, String> {
+        self.submit_with_options(case, model_id, source, client, None)
+    }
+
+    pub fn submit_with_options(&self, case: TestCase, model_id: &str, source: &str, client: Option<&str>,
+                               validation: Option<ValidationPolicy>) -> Result<String, String> {
         let s = self.settings();
         let preset = catalog::preset(model_id).ok_or_else(|| format!("未知模型：{}", model_id))?;
         if !preset.is_available(&s) {
@@ -96,10 +105,11 @@ impl Coordinator {
         let run_id = gen_id();
         let mut q = self.inner.queue.lock().unwrap();
         if q.shutdown { return Err("应用正在退出".into()); }
+        if q.batch_active { return Err("batch_in_progress：批量判定进行中，请稍后再试".into()); }
         if q.active.is_some() && q.jobs.len() >= MAX_QUEUED { return Err("queue_full：排队已满，请稍后再试".into()); }
         q.jobs.push_back(Job {
             run_id: run_id.clone(), case: case.clone(), model_id: model_id.to_string(),
-            source: source.to_string(), client: client.map(String::from),
+            source: source.to_string(), client: client.map(String::from), validation,
         });
         self.inner.live.lock().unwrap().insert(run_id.clone(), LiveRun {
             run_id: run_id.clone(), status: "queued".into(), progress: "排队中…".into(),
@@ -109,6 +119,116 @@ impl Coordinator {
         self.inner.cancel_flags.lock().unwrap().insert(run_id.clone(), Arc::new(AtomicBool::new(false)));
         self.inner.cv.notify_all();
         Ok(run_id)
+    }
+
+    /// Submit multiple cases as one batch. Runs on a dedicated sync thread pool;
+    /// each case gets a normal runId that works with wait/get/cancel/history.
+    pub fn submit_batch(&self, cases: Vec<TestCase>, model_id: &str, source: &str, client: Option<&str>,
+                        parallel: usize, validation: Option<ValidationPolicy>) -> Result<Vec<String>, String> {
+        if cases.is_empty() { return Err("cases 不能为空".into()); }
+        let s = self.settings();
+        let preset = catalog::preset(model_id).ok_or_else(|| format!("未知模型：{}", model_id))?;
+        if !preset.is_available(&s) {
+            return Err(format!("模型「{}」的文件还没下载完整（需要 {} 与 {}）", preset.display_name, preset.model_file, preset.mmproj_file));
+        }
+        let batch_cases: Vec<batch::BatchCase> = cases.iter().map(|tc| batch::BatchCase {
+            title: tc.title.clone(),
+            steps: tc.instruction.clone(),
+            expectation: tc.expectation.clone(),
+            checkpoints: tc.checkpoints.clone(),
+            evidence: tc.attachments.iter().map(|a| batch::BatchEvidence { path: a.path.clone(), note: a.note.clone() }).collect(),
+            model: None,
+            validation: None,
+        }).collect();
+        let input = batch::BatchInput {
+            parallel, model: Some(model_id.to_string()), validation: validation.clone(),
+            source: Some(source.to_string()), client: client.map(String::from), cases: batch_cases,
+        };
+        batch::validate_batch(&input, Some(parallel))?;
+        let run_ids: Vec<String> = (0..cases.len()).map(|_| gen_id()).collect();
+        let flags: Vec<Arc<AtomicBool>> = (0..cases.len()).map(|_| Arc::new(AtomicBool::new(false))).collect();
+        {
+            let mut q = self.inner.queue.lock().unwrap();
+            if q.shutdown { return Err("应用正在退出".into()); }
+            if q.batch_active || q.active.is_some() || !q.jobs.is_empty() {
+                return Err("busy：有判定正在运行或排队，完成后再提交批量".into());
+            }
+            q.batch_active = true;
+        }
+        {
+            let mut live = self.inner.live.lock().unwrap();
+            let mut cancel_flags = self.inner.cancel_flags.lock().unwrap();
+            for (i, id) in run_ids.iter().enumerate() {
+                live.insert(id.clone(), LiveRun {
+                    run_id: id.clone(), status: "queued".into(), progress: "批量排队中…".into(),
+                    result: None, error: None, case_title: cases[i].title.clone(),
+                    model_id: model_id.to_string(), started_at: now_iso(),
+                });
+                cancel_flags.insert(id.clone(), flags[i].clone());
+            }
+        }
+        let inner = self.inner.clone();
+        let ids_for_thread = run_ids.clone();
+        let flags_for_thread = flags.clone();
+        let spawn_res = std::thread::Builder::new().name("vouchlens-batch".into()).spawn(move || {
+            let settings = inner.settings.read().unwrap().clone();
+            let ids = ids_for_thread.clone();
+            let inner_progress = inner.clone();
+            let progress = move |idx: usize, msg: &str| {
+                if let Some(id) = ids.get(idx) {
+                    if let Some(l) = inner_progress.live.lock().unwrap().get_mut(id) {
+                        if l.status == "queued" { l.status = "running".into(); }
+                        l.progress = msg.to_string();
+                    }
+                }
+            };
+            let result = batch::run_batch_inner(&settings, &inner.engine, Some(&inner.store), &input,
+                Some(parallel), Some(&ids_for_thread), Some(&flags_for_thread), progress);
+            match result {
+                Ok(br) => {
+                    for item in br.items {
+                        if let Some(l) = inner.live.lock().unwrap().get_mut(&item.run_id) {
+                            match (&item.status[..], item.run.clone()) {
+                                ("completed", Some(run)) => {
+                                    l.status = "completed".into();
+                                    l.progress = format!("完成：{}", run.overall.display());
+                                    l.result = Some(run); l.error = None;
+                                }
+                                _ => {
+                                    l.status = "failed".into();
+                                    l.progress = format!("失败：{}", item.error.clone().unwrap_or_default());
+                                    l.error = item.error;
+                                }
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    for id in &ids_for_thread {
+                        if let Some(l) = inner.live.lock().unwrap().get_mut(id) {
+                            l.status = "failed".into(); l.progress = format!("失败：{}", e);
+                            l.error = Some(e.clone());
+                        }
+                    }
+                }
+            }
+            {
+                let mut cf = inner.cancel_flags.lock().unwrap();
+                for id in &ids_for_thread { cf.remove(id); }
+            }
+            let mut q = inner.queue.lock().unwrap();
+            q.batch_active = false;
+            inner.cv.notify_all();
+        });
+        if let Err(e) = spawn_res {
+            {
+                let mut q = self.inner.queue.lock().unwrap();
+                q.batch_active = false;
+                self.inner.cv.notify_all();
+            }
+            return Err(format!("启动批量线程失败：{}", e));
+        }
+        Ok(run_ids)
     }
 
     pub fn live(&self, run_id: &str) -> Option<LiveRun> {
@@ -161,6 +281,14 @@ impl Coordinator {
                     return "cancelled".into();
                 }
                 drop(q);
+                // Batch items are marked queued in live but not in the normal queue.
+                if let Some(flag) = self.inner.cancel_flags.lock().unwrap().get(run_id).cloned() {
+                    flag.store(true, Ordering::SeqCst);
+                    if let Some(l) = self.inner.live.lock().unwrap().get_mut(run_id) {
+                        l.progress = "正在取消…".into();
+                    }
+                    return "cancelling".into();
+                }
                 "not_running".into()
             }
             Some("running") => {
@@ -183,7 +311,7 @@ impl Coordinator {
     pub fn clear_history(&self) -> Result<usize, String> {
         {
             let q = self.inner.queue.lock().unwrap();
-            if q.active.is_some() || !q.jobs.is_empty() {
+            if q.batch_active || q.active.is_some() || !q.jobs.is_empty() {
                 return Err("有判定正在运行或排队，完成后再清理".into());
             }
         }
@@ -220,9 +348,11 @@ fn worker_loop(weak: std::sync::Weak<Inner>) {
             let mut q = inner.queue.lock().unwrap();
             loop {
                 if q.shutdown { return; }
-                if let Some(j) = q.jobs.pop_front() {
-                    q.active = Some(j.run_id.clone());
-                    break Some(j);
+                if !q.batch_active {
+                    if let Some(j) = q.jobs.pop_front() {
+                        q.active = Some(j.run_id.clone());
+                        break Some(j);
+                    }
                 }
                 let (guard, _) = inner.cv.wait_timeout(q, Duration::from_millis(200)).unwrap();
                 q = guard;
@@ -244,8 +374,20 @@ fn worker_loop(weak: std::sync::Weak<Inner>) {
                 }
             }
         };
-        let result = runner::run_case(&settings, &inner.engine, &job.case, &job.model_id, &job.run_id,
-                                      &job.source, job.client.as_deref(), cancel.as_deref(), &mut progress);
+        let options = match RunOptions::resolve(&settings, job.validation.clone()) {
+            Ok(o) => o,
+            Err(e) => {
+                if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
+                    l.status = "failed".into(); l.progress = format!("失败：{}", e); l.error = Some(e);
+                }
+                inner.cancel_flags.lock().unwrap().remove(&job.run_id);
+                inner.queue.lock().unwrap().active = None;
+                inner.cv.notify_all();
+                continue;
+            }
+        };
+        let result = runner::run_case_with_options(&settings, &inner.engine, &job.case, &job.model_id, &job.run_id,
+                                      &job.source, job.client.as_deref(), cancel.as_deref(), &mut progress, &options);
         match result {
             Ok(run) => {
                 let _ = inner.store.save_run(&run);
