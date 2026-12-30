@@ -1,0 +1,30 @@
+{
+  "max_checkpoint_entropy_bits": 0.0,
+  "mean_checkpoint_agreement": 1.0,
+  "min_agreement_threshold": null,
+  "min_checkpoint_agreement": 1.0,
+  "overall_agreement": 1.0,
+  "overall_distribution": {
+    "fail": 3
+  },
+  "overall_entropy_bits": -0.0,
+  "per_checkpoint": [
+    {
+      "agreement": 1.0,
+      "distribution": {
+        "fail": 3
+      },
+      "entropy_bits": -0.0,
+      "index": 0,
+      "name": "点击「新建任务」按钮后，页面会显示持续 2 秒的加载动画。",
+      "unstable": false
+    }
+  ],
+  "repeats": 3,
+  "run_ids": [
+    "651857b8343dda9feb56b3a22cb78b59",
+    "057cf963ceeafe313b40dd4ac22fd91f",
+    "f6e77f1688a3b09c76392095033cc690"
+  ],
+  "unstable_checkpoints": []
+}

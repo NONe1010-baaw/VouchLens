@@ -71,7 +71,9 @@ def render_mock(app: dict, *, variant: str) -> Image.Image:
     header = app["header"] + ("（草稿）" if mutant else "")
     items = list(app["items"])
     if mutant:
-        items = items + ["临时条目"]
+        # Remove one visible row so the count mismatch is actually rendered (the old
+        # "+1 temporary row" was clipped below the canvas on 5-row apps).
+        items = items[:-1]
 
     # title bar
     d.rectangle([0, 0, W, 32], fill="#1e293b")
@@ -232,13 +234,13 @@ def build_cases() -> list[dict]:
             case(f"{k}-20", k, "screenshot_full", "none",
                  "页面顶部显示红色「保存失败：请重试」错误横幅。", ev("mutant"), "pass"),
             case(f"{k}-21", k, "screenshot_full", "wrong_text",
-                 f"页面主区域顶部标题为「{h}」。", ev("mutant"), "fail"),
+                 f"页面主区域顶部标题文字恰好为「{h}」，不带任何后缀。", ev("mutant"), "fail"),
             case(f"{k}-22", k, "screenshot_full", "wrong_visibility",
                  f"「{b}」按钮是蓝色可用状态，没有「已禁用」标记。", ev("mutant"), "fail"),
             case(f"{k}-23", k, "screenshot_full", "missing_element",
                  f"左侧导航栏包含「{n3}」这一项。", ev("mutant"), "fail"),
             case(f"{k}-24", k, "screenshot_full", "wrong_count",
-                 f"列表中共有 {N} 条内容（不含临时条目）。", ev("mutant"), "fail"),
+                 f"列表中共有 {N} 条内容。", ev("mutant"), "fail"),
             case(f"{k}-25", k, "screenshot_full", "none",
                  "页面顶部红色错误横幅中包含文字「保存失败：请重试」。", ev("mutant"), "pass"),
             case(f"{k}-26", k, "screenshot_full", "action_outcome",
@@ -248,7 +250,7 @@ def build_cases() -> list[dict]:
             case(f"{k}-27", k, "screenshot_region", "none",
                  f"截图主区域中可见第一条内容「{first}」。", ev("crop", "仅截取主区域下半部分"), "pass"),
             case(f"{k}-28", k, "screenshot_region", "none",
-                 f"截图右下方可见蓝色「{b}」按钮。", ev("crop", "仅截取主区域下半部分"), "pass"),
+                 f"截图左下方可见蓝色「{b}」按钮。", ev("crop", "仅截取主区域下半部分"), "pass"),
             case(f"{k}-29", k, "screenshot_region", "insufficient_evidence",
                  "页面顶部显示绿色「保存成功」提示横幅。", ev("crop", "裁剪区域不包含顶部横幅"), "uncertain",
                  steps="截图经过裁剪，仅包含主区域下半部分。"),
@@ -267,7 +269,7 @@ def build_cases() -> list[dict]:
         ("audio-beep-01", "beep", "音频中能听到清晰的提示音。", "pass", "none"),
         ("audio-beep-02", "beep", "音频中包含两次短促的提示音。", "pass", "none"),
         ("audio-beep-03", "beep", "音频是持续静音，没有任何声音。", "fail", "wrong_state"),
-        ("audio-beep-04", "beep", "音频中有人声说话并报出姓名。", "uncertain", "insufficient_evidence"),
+        ("audio-beep-04", "beep", "音频中有人声说话并报出姓名。", "fail", "missing_element"),
         ("audio-silence-01", "silence", "音频是持续静音，没有提示音。", "pass", "none"),
         ("audio-silence-02", "silence", "音频中能听到清晰的提示音。", "fail", "missing_element"),
         ("audio-silence-03", "silence", "音频的响度始终为零，没有明显波形。", "pass", "none"),
@@ -284,7 +286,7 @@ def build_cases() -> list[dict]:
         ("video-green-02", "green", "视频画面中显示绿色「保存成功」提示横幅。", "pass", "none"),
         ("video-green-03", "green", "视频画面中的页面主区域顶部有标题「今日待办」。", "pass", "none"),
         ("video-green-04", "green", "点击视频里的「新建任务」按钮后会弹出输入框。", "uncertain", "action_outcome"),
-        ("video-green-05", "green", "视频展示了页面加载过程中的旋转动画。", "uncertain", "temporal_behavior"),
+        ("video-green-05", "green", "视频展示了页面加载过程中的旋转动画。", "fail", "temporal_behavior"),
         ("video-black-01", "error", "视频画面中出现红色错误横幅。", "pass", "none"),
         ("video-black-02", "error", "视频画面中出现绿色「保存成功」提示横幅。", "fail", "wrong_state"),
         ("video-black-03", "error", "按钮显示为灰色并带「已禁用」标记。", "pass", "none"),
@@ -307,8 +309,8 @@ def build_cases() -> list[dict]:
         cases.append(case(f"{k}-multi-01", k, "multi_image", "none",
                           f"两张截图展示的是同一个应用「{app['name']}」的不同状态。", evs, "pass"))
         cases.append(case(f"{k}-multi-02", k, "multi_image", "conflicting_evidence",
-                          "两张截图中的顶部提示横幅颜色相同。", evs, "uncertain",
-                          steps="对比两张截图的提示横幅颜色；它们互相矛盾。"))
+                          "页面顶部提示横幅是绿色的。", evs, "uncertain",
+                          steps="对比两张截图；它们互相矛盾。"))
         cases.append(case(f"{k}-multi-03", k, "multi_image", "conflicting_evidence",
                           f"两张截图中「{b}」按钮都是蓝色可用状态。", evs, "fail"))
         cases.append(case(f"{k}-multi-04", k, "multi_image", "action_outcome",

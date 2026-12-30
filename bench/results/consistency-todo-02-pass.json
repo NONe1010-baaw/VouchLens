@@ -1,0 +1,30 @@
+{
+  "max_checkpoint_entropy_bits": 0.0,
+  "mean_checkpoint_agreement": 1.0,
+  "min_agreement_threshold": null,
+  "min_checkpoint_agreement": 1.0,
+  "overall_agreement": 1.0,
+  "overall_distribution": {
+    "pass": 3
+  },
+  "overall_entropy_bits": -0.0,
+  "per_checkpoint": [
+    {
+      "agreement": 1.0,
+      "distribution": {
+        "pass": 3
+      },
+      "entropy_bits": -0.0,
+      "index": 0,
+      "name": "页面中存在按钮「新建任务」。",
+      "unstable": false
+    }
+  ],
+  "repeats": 3,
+  "run_ids": [
+    "3bc09bcc0f58fca8273c15c5e27586c8",
+    "b09b4c3b087e9d6a03acf6e31c020f7d",
+    "ca6411618f5fa7b875d35ddd6b1f9666"
+  ],
+  "unstable_checkpoints": []
+}

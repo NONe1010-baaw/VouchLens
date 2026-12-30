@@ -5,11 +5,11 @@
   "cases": 354,
   "checkpoints": 374,
   "unique_evidence_files": 54,
-  "evidence_total_bytes": 990478,
+  "evidence_total_bytes": 961248,
   "by_expected": {
-    "fail": 119,
+    "fail": 121,
     "pass": 132,
-    "uncertain": 103
+    "uncertain": 101
   },
   "by_app_type": {
     "audio": 8,
@@ -37,8 +37,8 @@
     "backend_outcome": 10,
     "conflicting_evidence": 8,
     "hover_state": 10,
-    "insufficient_evidence": 22,
-    "missing_element": 31,
+    "insufficient_evidence": 21,
+    "missing_element": 32,
     "none": 132,
     "temporal_behavior": 11,
     "unreadable_evidence": 20,

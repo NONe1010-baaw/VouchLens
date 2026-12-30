@@ -206,7 +206,7 @@ Evidence (image / audio / video)
 - Audio inside videos needs an audio-capable model (`lfm3-omni-2b`); other models rely on local `whisper-cli`.
 - MCP `notifications/progress` and `prompts` are not implemented; poll with `vouchlens_run_wait` / `vouchlens_run_get`.
 - Long videos are sampled (6–8 frames by default) to bound context.
-- **Uncalibrated by default:** raw confidence is model self-reported; only after fitting a calibration map on labelled samples and enabling it (Settings / CLI / MCP) are checkpoints marked `confidenceCalibrated=true`. No accuracy numbers are claimed until the 354-case dataset is actually run with a local model.
+- **Uncalibrated by default, calibrated opt-in:** raw confidence is model self-reported; only after fitting a calibration map on labelled samples and enabling it (Settings / CLI / MCP) are checkpoints marked `confidenceCalibrated=true`. A real `qwen3-vl-4b` run on the 354-case synthetic-evidence dataset and a 70/30 hold-out calibration are recorded in `bench/results/` (3-class accuracy 74.0%, abstention 6.2%, hold-out ECE 0.214 → 0.063); these numbers describe this dataset and model, not a general accuracy guarantee.
 - macOS builds are ad-hoc signed and not notarized; distribution requires a Developer ID identity and notarization. Windows binaries are unsigned and may trigger SmartScreen.
 
 ## Benchmark
@@ -221,12 +221,11 @@ python3 bench/evaluate_dataset.py --self-test          # metric math self-test (
 python3 bench/run_dataset.py --model qwen3-vl-4b       # real predictions once a model is available
 ```
 
-Each case's runId, verdict, reasons, and duration are written to `bench/results/`. The 354-case dataset has not been run with a real model under the current 1.8 GB memory budget, so no accuracy / false-positive / false-negative numbers are claimed; see [bench/README.md](bench/README.md) for annotation format and metrics.
+Each case's runId, verdict, reasons, and duration are written to `bench/results/`. Real `qwen3-vl-4b` predictions for all 354 cases are in `bench/results/predictions-qwen3-vl-4b.jsonl`: 3-class accuracy **74.0%** (262/354), abstention 6.2%, pass recall 96.2%, fail recall 93.4%, uncertain recall 21.8%; hold-out calibration lowers ECE from 0.214 to 0.063. The evidence is deterministic synthetic UI/audio/video, so these are dataset-specific results; see [bench/README.md](bench/README.md) for the full tables, limitations, annotation format and commands.
 
 ## Roadmap
 
-- Run the 354-case dataset with real models, hold-out calibration, and per-model/evidence breakdown.
-- Add real-application screenshots and harder failure modes.
+- Extend real-model evaluation to real-application screenshots, more models, and harder failure modes (the 354-case synthetic dataset, hold-out calibration and consistency/CV smoke checks are done).
 - Installers and auto-update (Windows installer, Linux AppImage / deb).
 - English translation of the remaining Chinese design docs.
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-30T07:00:14+00:00",
+  "generated_at": "2026-12-30T07:25:02+00:00",
   "dataset": "bench/dataset/manifest.jsonl",
   "dataset_cases": 354,
   "matched": 354,
@@ -12,17 +12,17 @@
   "total": 354,
   "correct": 351,
   "accuracy": 0.991525,
-  "abstention_rate": 0.29096,
-  "coverage": 0.70904,
+  "abstention_rate": 0.285311,
+  "coverage": 0.714689,
   "expected_counts": {
     "pass": 132,
-    "fail": 119,
-    "uncertain": 103
+    "fail": 121,
+    "uncertain": 101
   },
   "predicted_counts": {
     "pass": 132,
-    "fail": 119,
-    "uncertain": 103
+    "fail": 121,
+    "uncertain": 101
   },
   "confusion_matrix": {
     "pass": {
@@ -32,16 +32,16 @@
     },
     "fail": {
       "pass": 0,
-      "fail": 118,
+      "fail": 120,
       "uncertain": 1
     },
     "uncertain": {
       "pass": 1,
       "fail": 0,
-      "uncertain": 102
+      "uncertain": 100
     }
   },
-  "macro_f1_classes_with_support": 0.991437,
+  "macro_f1_classes_with_support": 0.99142,
   "overall_accuracy": 0.991525,
   "per_class": {
     "pass": {
@@ -55,24 +55,24 @@
       "f1": 0.992424
     },
     "fail": {
-      "support": 119,
-      "predicted": 119,
-      "tp": 118,
+      "support": 121,
+      "predicted": 121,
+      "tp": 120,
       "fp": 1,
       "fn": 1,
-      "precision": 0.991597,
-      "recall": 0.991597,
-      "f1": 0.991597
+      "precision": 0.991736,
+      "recall": 0.991736,
+      "f1": 0.991736
     },
     "uncertain": {
-      "support": 103,
-      "predicted": 103,
-      "tp": 102,
+      "support": 101,
+      "predicted": 101,
+      "tp": 100,
       "fp": 1,
       "fn": 1,
-      "precision": 0.990291,
-      "recall": 0.990291,
-      "f1": 0.990291
+      "precision": 0.990099,
+      "recall": 0.990099,
+      "f1": 0.990099
     }
   },
   "binary": {
@@ -90,49 +90,49 @@
     },
     "fail": {
       "positive_class": "fail",
-      "tp": 118,
+      "tp": 120,
       "fp": 1,
       "fn": 1,
-      "tn": 234,
-      "precision": 0.991597,
-      "recall": 0.991597,
-      "f1": 0.991597,
-      "false_positive_rate": 0.004255,
-      "false_negative_rate": 0.008403
+      "tn": 232,
+      "precision": 0.991736,
+      "recall": 0.991736,
+      "f1": 0.991736,
+      "false_positive_rate": 0.004292,
+      "false_negative_rate": 0.008264
     },
     "uncertain": {
       "positive_class": "uncertain",
-      "tp": 102,
+      "tp": 100,
       "fp": 1,
       "fn": 1,
-      "tn": 250,
-      "precision": 0.990291,
-      "recall": 0.990291,
-      "f1": 0.990291,
-      "false_positive_rate": 0.003984,
-      "false_negative_rate": 0.009709
+      "tn": 252,
+      "precision": 0.990099,
+      "recall": 0.990099,
+      "f1": 0.990099,
+      "false_positive_rate": 0.003953,
+      "false_negative_rate": 0.009901
     }
   },
   "false_positive_rate_pass": 0.004505,
   "false_negative_rate_pass": 0.007576,
-  "false_positive_rate_fail": 0.004255,
-  "false_negative_rate_fail": 0.008403,
+  "false_positive_rate_fail": 0.004292,
+  "false_negative_rate_fail": 0.008264,
   "by_app_type": {
     "audio": {
       "total": 8,
       "correct": 8,
       "accuracy": 1.0,
-      "abstention_rate": 0.25,
-      "coverage": 0.75,
+      "abstention_rate": 0.125,
+      "coverage": 0.875,
       "expected_counts": {
         "pass": 4,
-        "fail": 2,
-        "uncertain": 2
+        "fail": 3,
+        "uncertain": 1
       },
       "predicted_counts": {
         "pass": 4,
-        "fail": 2,
-        "uncertain": 2
+        "fail": 3,
+        "uncertain": 1
       },
       "confusion_matrix": {
         "pass": {
@@ -142,13 +142,13 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 2,
+          "fail": 3,
           "uncertain": 0
         },
         "uncertain": {
           "pass": 0,
           "fail": 0,
-          "uncertain": 2
+          "uncertain": 1
         }
       },
       "per_class": {
@@ -163,9 +163,9 @@
           "f1": 1.0
         },
         "fail": {
-          "support": 2,
-          "predicted": 2,
-          "tp": 2,
+          "support": 3,
+          "predicted": 3,
+          "tp": 3,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -173,9 +173,9 @@
           "f1": 1.0
         },
         "uncertain": {
-          "support": 2,
-          "predicted": 2,
-          "tp": 2,
+          "support": 1,
+          "predicted": 1,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -199,10 +199,10 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 2,
+          "tp": 3,
           "fp": 0,
           "fn": 0,
-          "tn": 6,
+          "tn": 5,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -211,10 +211,10 @@
         },
         "uncertain": {
           "positive_class": "uncertain",
-          "tp": 2,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
-          "tn": 6,
+          "tn": 7,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -1172,17 +1172,17 @@
       "total": 46,
       "correct": 43,
       "accuracy": 0.934783,
-      "abstention_rate": 0.304348,
-      "coverage": 0.695652,
+      "abstention_rate": 0.282609,
+      "coverage": 0.717391,
       "expected_counts": {
         "pass": 17,
-        "fail": 15,
-        "uncertain": 14
+        "fail": 16,
+        "uncertain": 13
       },
       "predicted_counts": {
         "pass": 17,
-        "fail": 15,
-        "uncertain": 14
+        "fail": 16,
+        "uncertain": 13
       },
       "confusion_matrix": {
         "pass": {
@@ -1192,13 +1192,13 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 14,
+          "fail": 15,
           "uncertain": 1
         },
         "uncertain": {
           "pass": 1,
           "fail": 0,
-          "uncertain": 13
+          "uncertain": 12
         }
       },
       "per_class": {
@@ -1213,27 +1213,27 @@
           "f1": 0.941176
         },
         "fail": {
-          "support": 15,
-          "predicted": 15,
-          "tp": 14,
+          "support": 16,
+          "predicted": 16,
+          "tp": 15,
           "fp": 1,
           "fn": 1,
-          "precision": 0.933333,
-          "recall": 0.933333,
-          "f1": 0.933333
+          "precision": 0.9375,
+          "recall": 0.9375,
+          "f1": 0.9375
         },
         "uncertain": {
-          "support": 14,
-          "predicted": 14,
-          "tp": 13,
+          "support": 13,
+          "predicted": 13,
+          "tp": 12,
           "fp": 1,
           "fn": 1,
-          "precision": 0.928571,
-          "recall": 0.928571,
-          "f1": 0.928571
+          "precision": 0.923077,
+          "recall": 0.923077,
+          "f1": 0.923077
         }
       },
-      "macro_f1_classes_with_support": 0.93436,
+      "macro_f1_classes_with_support": 0.933918,
       "binary": {
         "pass": {
           "positive_class": "pass",
@@ -1249,27 +1249,27 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 14,
+          "tp": 15,
           "fp": 1,
           "fn": 1,
-          "tn": 30,
-          "precision": 0.933333,
-          "recall": 0.933333,
-          "f1": 0.933333,
-          "false_positive_rate": 0.032258,
-          "false_negative_rate": 0.066667
+          "tn": 29,
+          "precision": 0.9375,
+          "recall": 0.9375,
+          "f1": 0.9375,
+          "false_positive_rate": 0.033333,
+          "false_negative_rate": 0.0625
         },
         "uncertain": {
           "positive_class": "uncertain",
-          "tp": 13,
+          "tp": 12,
           "fp": 1,
           "fn": 1,
-          "tn": 31,
-          "precision": 0.928571,
-          "recall": 0.928571,
-          "f1": 0.928571,
-          "false_positive_rate": 0.03125,
-          "false_negative_rate": 0.071429
+          "tn": 32,
+          "precision": 0.923077,
+          "recall": 0.923077,
+          "f1": 0.923077,
+          "false_positive_rate": 0.030303,
+          "false_negative_rate": 0.076923
         }
       }
     }
@@ -1279,17 +1279,17 @@
       "total": 8,
       "correct": 8,
       "accuracy": 1.0,
-      "abstention_rate": 0.25,
-      "coverage": 0.75,
+      "abstention_rate": 0.125,
+      "coverage": 0.875,
       "expected_counts": {
         "pass": 4,
-        "fail": 2,
-        "uncertain": 2
+        "fail": 3,
+        "uncertain": 1
       },
       "predicted_counts": {
         "pass": 4,
-        "fail": 2,
-        "uncertain": 2
+        "fail": 3,
+        "uncertain": 1
       },
       "confusion_matrix": {
         "pass": {
@@ -1299,13 +1299,13 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 2,
+          "fail": 3,
           "uncertain": 0
         },
         "uncertain": {
           "pass": 0,
           "fail": 0,
-          "uncertain": 2
+          "uncertain": 1
         }
       },
       "per_class": {
@@ -1320,9 +1320,9 @@
           "f1": 1.0
         },
         "fail": {
-          "support": 2,
-          "predicted": 2,
-          "tp": 2,
+          "support": 3,
+          "predicted": 3,
+          "tp": 3,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1330,9 +1330,9 @@
           "f1": 1.0
         },
         "uncertain": {
-          "support": 2,
-          "predicted": 2,
-          "tp": 2,
+          "support": 1,
+          "predicted": 1,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1356,10 +1356,10 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 2,
+          "tp": 3,
           "fp": 0,
           "fn": 0,
-          "tn": 6,
+          "tn": 5,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -1368,10 +1368,10 @@
         },
         "uncertain": {
           "positive_class": "uncertain",
-          "tp": 2,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
-          "tn": 6,
+          "tn": 7,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -1489,17 +1489,17 @@
       "total": 10,
       "correct": 10,
       "accuracy": 1.0,
-      "abstention_rate": 0.3,
-      "coverage": 0.7,
+      "abstention_rate": 0.2,
+      "coverage": 0.8,
       "expected_counts": {
         "pass": 4,
-        "fail": 3,
-        "uncertain": 3
+        "fail": 4,
+        "uncertain": 2
       },
       "predicted_counts": {
         "pass": 4,
-        "fail": 3,
-        "uncertain": 3
+        "fail": 4,
+        "uncertain": 2
       },
       "confusion_matrix": {
         "pass": {
@@ -1509,13 +1509,13 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 3,
+          "fail": 4,
           "uncertain": 0
         },
         "uncertain": {
           "pass": 0,
           "fail": 0,
-          "uncertain": 3
+          "uncertain": 2
         }
       },
       "per_class": {
@@ -1530,9 +1530,9 @@
           "f1": 1.0
         },
         "fail": {
-          "support": 3,
-          "predicted": 3,
-          "tp": 3,
+          "support": 4,
+          "predicted": 4,
+          "tp": 4,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1540,9 +1540,9 @@
           "f1": 1.0
         },
         "uncertain": {
-          "support": 3,
-          "predicted": 3,
-          "tp": 3,
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1566,10 +1566,10 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 3,
+          "tp": 4,
           "fp": 0,
           "fn": 0,
-          "tn": 7,
+          "tn": 6,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -1578,10 +1578,10 @@
         },
         "uncertain": {
           "positive_class": "uncertain",
-          "tp": 3,
+          "tp": 2,
           "fp": 0,
           "fn": 0,
-          "tn": 7,
+          "tn": 8,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
@@ -2328,20 +2328,20 @@
       }
     },
     "insufficient_evidence": {
-      "total": 22,
-      "correct": 22,
+      "total": 21,
+      "correct": 21,
       "accuracy": 1.0,
       "abstention_rate": 1.0,
       "coverage": 0.0,
       "expected_counts": {
         "pass": 0,
         "fail": 0,
-        "uncertain": 22
+        "uncertain": 21
       },
       "predicted_counts": {
         "pass": 0,
         "fail": 0,
-        "uncertain": 22
+        "uncertain": 21
       },
       "confusion_matrix": {
         "pass": {
@@ -2357,7 +2357,7 @@
         "uncertain": {
           "pass": 0,
           "fail": 0,
-          "uncertain": 22
+          "uncertain": 21
         }
       },
       "per_class": {
@@ -2382,9 +2382,9 @@
           "f1": null
         },
         "uncertain": {
-          "support": 22,
-          "predicted": 22,
-          "tp": 22,
+          "support": 21,
+          "predicted": 21,
+          "tp": 21,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -2399,7 +2399,7 @@
           "tp": 0,
           "fp": 0,
           "fn": 0,
-          "tn": 22,
+          "tn": 21,
           "precision": null,
           "recall": null,
           "f1": null,
@@ -2411,7 +2411,7 @@
           "tp": 0,
           "fp": 0,
           "fn": 0,
-          "tn": 22,
+          "tn": 21,
           "precision": null,
           "recall": null,
           "f1": null,
@@ -2420,7 +2420,7 @@
         },
         "uncertain": {
           "positive_class": "uncertain",
-          "tp": 22,
+          "tp": 21,
           "fp": 0,
           "fn": 0,
           "tn": 0,
@@ -2433,19 +2433,19 @@
       }
     },
     "missing_element": {
-      "total": 31,
-      "correct": 31,
+      "total": 32,
+      "correct": 32,
       "accuracy": 1.0,
       "abstention_rate": 0.0,
       "coverage": 1.0,
       "expected_counts": {
         "pass": 0,
-        "fail": 31,
+        "fail": 32,
         "uncertain": 0
       },
       "predicted_counts": {
         "pass": 0,
-        "fail": 31,
+        "fail": 32,
         "uncertain": 0
       },
       "confusion_matrix": {
@@ -2456,7 +2456,7 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 31,
+          "fail": 32,
           "uncertain": 0
         },
         "uncertain": {
@@ -2477,9 +2477,9 @@
           "f1": null
         },
         "fail": {
-          "support": 31,
-          "predicted": 31,
-          "tp": 31,
+          "support": 32,
+          "predicted": 32,
+          "tp": 32,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -2504,7 +2504,7 @@
           "tp": 0,
           "fp": 0,
           "fn": 0,
-          "tn": 31,
+          "tn": 32,
           "precision": null,
           "recall": null,
           "f1": null,
@@ -2513,7 +2513,7 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 31,
+          "tp": 32,
           "fp": 0,
           "fn": 0,
           "tn": 0,
@@ -2528,7 +2528,7 @@
           "tp": 0,
           "fp": 0,
           "fn": 0,
-          "tn": 31,
+          "tn": 32,
           "precision": null,
           "recall": null,
           "f1": null,
@@ -2646,17 +2646,17 @@
       "total": 11,
       "correct": 11,
       "accuracy": 1.0,
-      "abstention_rate": 1.0,
-      "coverage": 0.0,
+      "abstention_rate": 0.909091,
+      "coverage": 0.090909,
       "expected_counts": {
         "pass": 0,
-        "fail": 0,
-        "uncertain": 11
+        "fail": 1,
+        "uncertain": 10
       },
       "predicted_counts": {
         "pass": 0,
-        "fail": 0,
-        "uncertain": 11
+        "fail": 1,
+        "uncertain": 10
       },
       "confusion_matrix": {
         "pass": {
@@ -2666,13 +2666,13 @@
         },
         "fail": {
           "pass": 0,
-          "fail": 0,
+          "fail": 1,
           "uncertain": 0
         },
         "uncertain": {
           "pass": 0,
           "fail": 0,
-          "uncertain": 11
+          "uncertain": 10
         }
       },
       "per_class": {
@@ -2687,19 +2687,19 @@
           "f1": null
         },
         "fail": {
-          "support": 0,
-          "predicted": 0,
-          "tp": 0,
+          "support": 1,
+          "predicted": 1,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
-          "precision": null,
-          "recall": null,
-          "f1": null
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
         },
         "uncertain": {
-          "support": 11,
-          "predicted": 11,
-          "tp": 11,
+          "support": 10,
+          "predicted": 10,
+          "tp": 10,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -2723,26 +2723,26 @@
         },
         "fail": {
           "positive_class": "fail",
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
           "fn": 0,
-          "tn": 11,
-          "precision": null,
-          "recall": null,
-          "f1": null,
-          "false_positive_rate": 0.0,
-          "false_negative_rate": null
-        },
-        "uncertain": {
-          "positive_class": "uncertain",
-          "tp": 11,
-          "fp": 0,
-          "fn": 0,
-          "tn": 0,
+          "tn": 10,
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
-          "false_positive_rate": null,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0
+        },
+        "uncertain": {
+          "positive_class": "uncertain",
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "tn": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
           "false_negative_rate": 0.0
         }
       }

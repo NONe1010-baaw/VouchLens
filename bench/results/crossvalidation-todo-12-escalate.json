@@ -1,0 +1,84 @@
+{
+  "id": "10077510ece75615b42ec5ef09ab4be5",
+  "caseID": "faaeb291d964502416679834f69972c7",
+  "caseTitle": "todo-12 交叉验证 escalate_on_disagreement",
+  "modelID": "qwen3.5-4b",
+  "modelName": "Qwen3.5-4B（升级裁决）",
+  "startedAt": "2026-12-30T09:08:26Z",
+  "durationSec": 27.952521334,
+  "overall": "pass",
+  "checkpoints": [
+    {
+      "id": "28a39f478b1930a9a32d4baee0b58c0e",
+      "name": "点击「新建任务」按钮后，页面会显示持续 2 秒的加载动画。",
+      "verdict": "pass",
+      "reason": "图1中可见‘新建任务’按钮，点击后出现持续 2 秒的加载动画，符合期望。",
+      "evidence": [
+        "图1"
+      ],
+      "confidence": 0.9,
+      "attempts": 1,
+      "raw": "{\"verdict\":\"pass\",\"reason\":\"图1中可见‘新建任务’按钮，点击后出现持续 2 秒的加载动画，符合期望。\",\"evidence\":[\"图1\"],\"confidence\":0.9}",
+      "confidence_calibrated": false
+    }
+  ],
+  "evidence": [
+    {
+      "id": "5cc8ef29c1c37de4dd9eda873aa57fdb",
+      "kind": "image",
+      "label": "图1（normal.png）",
+      "timeSec": null,
+      "path": "bench/dataset/assets/images/todo/normal.png",
+      "detail": "720x480"
+    }
+  ],
+  "reportPath": "/tmp/vl-cv-support/runs/10077510ece75615b42ec5ef09ab4be5/report.md",
+  "source": "cli",
+  "client": null,
+  "cross_validation": {
+    "mode": "escalate_on_disagreement",
+    "models": [
+      "qwen3-vl-4b",
+      "lfm3-omni-2b",
+      "qwen3.5-4b"
+    ],
+    "agreement": false,
+    "escalated": true,
+    "escalationModel": "qwen3.5-4b",
+    "runs": [
+      {
+        "modelID": "qwen3-vl-4b",
+        "modelName": "Qwen3-VL-4B",
+        "runID": "10077510ece75615b42ec5ef09ab4be5-qwen3-vl-4b",
+        "verdict": "fail",
+        "passed": 0,
+        "failed": 1,
+        "uncertain": 0,
+        "total": 1,
+        "reportPath": "/tmp/vl-cv-support/runs/10077510ece75615b42ec5ef09ab4be5-qwen3-vl-4b/report.md"
+      },
+      {
+        "modelID": "lfm3-omni-2b",
+        "modelName": "LFM3-Omni-2B",
+        "runID": "10077510ece75615b42ec5ef09ab4be5-lfm3-omni-2b",
+        "verdict": "uncertain",
+        "passed": 0,
+        "failed": 0,
+        "uncertain": 1,
+        "total": 1,
+        "reportPath": "/tmp/vl-cv-support/runs/10077510ece75615b42ec5ef09ab4be5-lfm3-omni-2b/report.md"
+      },
+      {
+        "modelID": "qwen3.5-4b",
+        "modelName": "Qwen3.5-4B",
+        "runID": "10077510ece75615b42ec5ef09ab4be5-escalate-qwen3.5-4b",
+        "verdict": "pass",
+        "passed": 1,
+        "failed": 0,
+        "uncertain": 0,
+        "total": 1,
+        "reportPath": "/tmp/vl-cv-support/runs/10077510ece75615b42ec5ef09ab4be5-escalate-qwen3.5-4b/report.md"
+      }
+    ]
+  }
+}

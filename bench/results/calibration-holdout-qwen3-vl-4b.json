@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-30T09:05:57+00:00",
+  "samples_source": "bench/results/calibration-samples-qwen3-vl-4b.jsonl",
+  "method": "isotonic_pava_linear",
+  "split": {
+    "unit": "case",
+    "stratified_by": "expected",
+    "seed": 20261230,
+    "train_ratio": 0.7,
+    "train_cases": 248,
+    "test_cases": 106,
+    "train_samples": 261,
+    "test_samples": 113
+  },
+  "bins": 10,
+  "train_fit": {
+    "samples": 261,
+    "ece": 0.240536,
+    "brier": 0.23963,
+    "mean_confidence": 0.900307,
+    "empirical_accuracy": 0.750958,
+    "ece_after": 0.040682,
+    "brier_after": 0.168782,
+    "mean_confidence_after": 0.755936
+  },
+  "test_holdout": {
+    "samples": 113,
+    "ece": 0.214071,
+    "brier": 0.222068,
+    "mean_confidence": 0.913186,
+    "empirical_accuracy": 0.761062,
+    "ece_after": 0.063372,
+    "brier_after": 0.155104,
+    "mean_confidence_after": 0.758392
+  },
+  "reliability_test_before": [
+    {
+      "range": [
+        0.0,
+        0.1
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.1,
+        0.2
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.2,
+        0.3
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.3,
+        0.4
+      ],
+      "count": 5,
+      "mean_confidence": 0.3,
+      "empirical_accuracy": 1.0
+    },
+    {
+      "range": [
+        0.4,
+        0.5
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.5,
+        0.6
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.6,
+        0.7
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.7,
+        0.8
+      ],
+      "count": 1,
+      "mean_confidence": 0.7,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.8,
+        0.9
+      ],
+      "count": 12,
+      "mean_confidence": 0.8,
+      "empirical_accuracy": 0.666667
+    },
+    {
+      "range": [
+        0.9,
+        1.0
+      ],
+      "count": 95,
+      "mean_confidence": 0.962,
+      "empirical_accuracy": 0.768421
+    }
+  ],
+  "reliability_test_after": [
+    {
+      "range": [
+        0.0,
+        0.1
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.1,
+        0.2
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.2,
+        0.3
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.3,
+        0.4
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.4,
+        0.5
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.5,
+        0.6
+      ],
+      "count": 6,
+      "mean_confidence": 0.587475,
+      "empirical_accuracy": 0.833333
+    },
+    {
+      "range": [
+        0.6,
+        0.7
+      ],
+      "count": 54,
+      "mean_confidence": 0.637587,
+      "empirical_accuracy": 0.574074
+    },
+    {
+      "range": [
+        0.7,
+        0.8
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.8,
+        0.9
+      ],
+      "count": 0,
+      "mean_confidence": 0.0,
+      "empirical_accuracy": 0.0
+    },
+    {
+      "range": [
+        0.9,
+        1.0
+      ],
+      "count": 53,
+      "mean_confidence": 0.900826,
+      "empirical_accuracy": 0.943396
+    }
+  ],
+  "note": "ECE/Brier after calibration are evaluated on a held-out case split that was not used to fit the map."
+}

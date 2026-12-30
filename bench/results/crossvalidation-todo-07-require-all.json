@@ -1,0 +1,72 @@
+{
+  "id": "f4d48f3eb495a6b9660f3098aa52bd2d",
+  "caseID": "e1071f20a4d7a084fba2bd8ffe32cd25",
+  "caseTitle": "todo-07 交叉验证 require_all",
+  "modelID": "qwen3-vl-4b",
+  "modelName": "Qwen3-VL-4B + LFM3-Omni-2B",
+  "startedAt": "2026-12-30T09:08:09Z",
+  "durationSec": 11.813047041,
+  "overall": "fail",
+  "checkpoints": [
+    {
+      "id": "cf39382aa07ee01f930f237b3cf61ed2",
+      "name": "页面顶部显示红色「保存失败：请重试」错误横幅。",
+      "verdict": "fail",
+      "reason": "[Qwen3-VL-4B] 图1显示绿色「保存成功」横幅，非红色「保存失败」；[LFM3-Omni-2B] 模型输出无法解析为判定 JSON，已标存疑待人工复核",
+      "evidence": [
+        "图1"
+      ],
+      "confidence": 0.98,
+      "attempts": 2,
+      "raw": null,
+      "confidence_calibrated": false
+    }
+  ],
+  "evidence": [
+    {
+      "id": "63b020ecf2baf9747c56c9ea90d045a8",
+      "kind": "image",
+      "label": "图1（normal.png）",
+      "timeSec": null,
+      "path": "bench/dataset/assets/images/todo/normal.png",
+      "detail": "720x480"
+    }
+  ],
+  "reportPath": "/tmp/vl-cv-support/runs/f4d48f3eb495a6b9660f3098aa52bd2d/report.md",
+  "source": "cli",
+  "client": null,
+  "cross_validation": {
+    "mode": "require_all",
+    "models": [
+      "qwen3-vl-4b",
+      "lfm3-omni-2b"
+    ],
+    "agreement": false,
+    "escalated": false,
+    "escalationModel": null,
+    "runs": [
+      {
+        "modelID": "qwen3-vl-4b",
+        "modelName": "Qwen3-VL-4B",
+        "runID": "f4d48f3eb495a6b9660f3098aa52bd2d-qwen3-vl-4b",
+        "verdict": "fail",
+        "passed": 0,
+        "failed": 1,
+        "uncertain": 0,
+        "total": 1,
+        "reportPath": "/tmp/vl-cv-support/runs/f4d48f3eb495a6b9660f3098aa52bd2d-qwen3-vl-4b/report.md"
+      },
+      {
+        "modelID": "lfm3-omni-2b",
+        "modelName": "LFM3-Omni-2B",
+        "runID": "f4d48f3eb495a6b9660f3098aa52bd2d-lfm3-omni-2b",
+        "verdict": "uncertain",
+        "passed": 0,
+        "failed": 0,
+        "uncertain": 1,
+        "total": 1,
+        "reportPath": "/tmp/vl-cv-support/runs/f4d48f3eb495a6b9660f3098aa52bd2d-lfm3-omni-2b/report.md"
+      }
+    ]
+  }
+}

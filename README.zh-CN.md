@@ -206,7 +206,7 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 - 视频里的声音需要原生可听的模型（`lfm3-omni-2b`），其他模型要配好本机 `whisper-cli` 转写。
 - MCP 的 `notifications/progress` 与 `prompts` 未实现，判定中用 `vouchlens_run_wait` / `vouchlens_run_get` 轮询。
 - 长视频会抽帧采样（默认最多 6–8 帧）以控制上下文。
-- **置信度默认未校准**：原始置信度是模型自报的；只有用标注样本拟合并在设置/CLI/MCP 启用校准表后，检查点才标记 `confidenceCalibrated=true`。未用真实模型跑完 354 例数据集前，不宣称任何准确率。
+- **置信度默认未校准，可按需启用**：原始置信度是模型自报的；用标注样本拟合并在设置/CLI/MCP 启用校准表后，检查点才标记 `confidenceCalibrated=true`。仓库已记录 `qwen3-vl-4b` 在 354 例合成证据集上的真实运行与 70/30 留出集校准（三分类一致率 74.0%，弃权率 6.2%，留出集 ECE 0.214 → 0.063）；这些数字只描述这个数据集和这个模型，不代表普遍准确率保证。
 - macOS 构建为 ad-hoc 签名、未公证；正式分发需要 Apple Developer ID 签名与公证。Windows 未做代码签名，首次运行可能触发 SmartScreen 提示。
 
 ## 基准评测
@@ -221,12 +221,11 @@ python3 bench/evaluate_dataset.py --self-test          # 合成预测自检指�
 python3 bench/run_dataset.py --model qwen3-vl-4b       # 有模型后跑真实预测
 ```
 
-每条用例的 runId、判定、理由与耗时写到 `bench/results/`。本机受 1.8GB 内存预算限制尚未启动 4B 模型跑 354 例，因此仓库不包含该数据集上的模型准确率 / 误报率 / 漏报率数字；详细标注格式、指标定义与复现命令见 [bench/README.md](bench/README.md)。
+每条用例的 runId、判定、理由与耗时写到 `bench/results/`。354 例的 `qwen3-vl-4b` 真实预测保存在 `bench/results/predictions-qwen3-vl-4b.jsonl`：三分类一致率 **74.0%**（262/354），弃权率 6.2%，pass 召回 96.2%，fail 召回 93.4%，uncertain 召回 21.8%；留出集校准把 ECE 从 0.214 降到 0.063。证据为确定性合成 UI/音频/视频，因此这些是该数据集上的结果；完整分桶表、限制说明、标注格式与复现命令见 [bench/README.md](bench/README.md)。
 
 ## 路线图
 
-- 用真实模型跑完 354 例数据集并做留出集校准与按模型/证据分桶统计。
-- 扩充真实应用截图与更难的失败模式样本。
+- 将真实模型评测扩展到真实应用截图、更多模型与更难的失败模式（354 例合成数据集、留出集校准与一致性/交叉验证冒烟已完成）。
 - 安装包与自动更新（Windows 安装器、Linux AppImage / deb）。
 - 中文设计文档的英文翻译。
 

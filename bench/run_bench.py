@@ -12,9 +12,12 @@ written to `<out>/<timestamp>-<model>.json` and a Markdown summary next to it.
 import argparse
 import datetime as dt
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_CLI = ROOT / "target" / "release" / "vouchlens"
@@ -39,6 +42,16 @@ def main() -> int:
         print(f"vouchlens CLI not found: {cli}. Run `cargo build --release --locked` (or ./build.sh) first.", file=sys.stderr)
         return 2
 
+    work_dir = pathlib.Path(tempfile.mkdtemp(prefix="vouchlens-bench9-"))
+    support_dir = work_dir / "support"
+    log_dir = work_dir / "logs"
+    support_dir.mkdir(parents=True, exist_ok=True)
+    log_dir.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["VOUCHLENS_SUPPORT_DIR"] = str(support_dir)
+    env["VOUCHLENS_LOG_DIR"] = str(log_dir)
+    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "")
+
     results = []
     for c in cases:
         image = ROOT / c["image"]
@@ -48,7 +61,7 @@ def main() -> int:
         cmd = [str(cli), "run", "--model", args.model, "--title", f"bench:{c['id']}",
                "--expect", c["expectation"], "--image", str(image), "--json"]
         print(f"▸ {c['id']} ({c['expected']}) …", flush=True)
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=900)
         entry = {
             "id": c["id"],
             "expected": c["expected"],
@@ -57,7 +70,8 @@ def main() -> int:
             "note": c.get("note", ""),
             "returncode": proc.returncode,
         }
-        if proc.returncode == 0 and proc.stdout.strip():
+        # Verdict exit codes are 0=pass / 1=fail / 2=uncertain; all three are valid runs.
+        if proc.returncode in (0, 1, 2) and proc.stdout.strip():
             try:
                 data = json.loads(proc.stdout)
                 entry.update({
@@ -111,6 +125,7 @@ def main() -> int:
                      f"{'✓' if r.get('correct') else '✗'} | {r.get('durationSec', '')} | {reason[:80]} |")
     md_path = out_dir / f"{stamp}-{args.model}.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    shutil.rmtree(work_dir, ignore_errors=True)
 
     print(f"\n{correct}/{total} exact matches. Wrote {json_path} and {md_path}")
     return 0

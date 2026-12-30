@@ -1,0 +1,30 @@
+{
+  "max_checkpoint_entropy_bits": 0.0,
+  "mean_checkpoint_agreement": 1.0,
+  "min_agreement_threshold": null,
+  "min_checkpoint_agreement": 1.0,
+  "overall_agreement": 1.0,
+  "overall_distribution": {
+    "fail": 3
+  },
+  "overall_entropy_bits": -0.0,
+  "per_checkpoint": [
+    {
+      "agreement": 1.0,
+      "distribution": {
+        "fail": 3
+      },
+      "entropy_bits": -0.0,
+      "index": 0,
+      "name": "页面顶部显示红色「保存失败：请重试」错误横幅。",
+      "unstable": false
+    }
+  ],
+  "repeats": 3,
+  "run_ids": [
+    "0441f36353b6739c5909a5522194696d",
+    "078caa190d63a05787360b4af1e88119",
+    "623133347313a272092ea37f4e2014a2"
+  ],
+  "unstable_checkpoints": []
+}

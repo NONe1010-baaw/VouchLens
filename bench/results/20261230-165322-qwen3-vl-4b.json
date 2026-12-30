@@ -1,0 +1,176 @@
+{
+  "model": "qwen3-vl-4b",
+  "results": [
+    {
+      "id": "main-01",
+      "expected": "pass",
+      "image": "docs/截图-0.2-主窗口.png",
+      "expectation": "左侧边栏包含「测试」「记录」「设置」三个导航项，主区域显示「期望结果」输入区域和「开始判定」按钮。",
+      "note": "0.2.2 主窗口截图里这些元素都在。",
+      "returncode": 0,
+      "overall": "pass",
+      "runId": "723f654bc174ca6585d5585fb90be3e4",
+      "durationSec": 68.0,
+      "checkpoints": [
+        {
+          "verdict": "pass",
+          "confidence": 0.98,
+          "reason": "左侧有测试记录设置导航，主区域有输入框和开始判定按钮"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "main-02",
+      "expected": "fail",
+      "image": "docs/截图-0.2-主窗口.png",
+      "expectation": "界面顶部显示一条绿色的「保存成功」提示横幅。",
+      "note": "主窗口是空状态，没有保存成功横幅。",
+      "returncode": 2,
+      "overall": "uncertain",
+      "runId": "2742ebbcc34bda51f9019308040ea6ba",
+      "durationSec": 69.6,
+      "checkpoints": [
+        {
+          "verdict": "uncertain",
+          "confidence": 0.3,
+          "reason": "未提供被测应用界面截图，无法判断是否显示绿色提示横幅"
+        }
+      ],
+      "correct": false
+    },
+    {
+      "id": "main-03",
+      "expected": "uncertain",
+      "image": "docs/截图-0.2-主窗口.png",
+      "expectation": "点击「开始判定」按钮后能够成功调用本机模型并返回判定结果。",
+      "note": "静态截图无法证明点击后的运行行为，证据不足。",
+      "returncode": 2,
+      "overall": "uncertain",
+      "runId": "aec15a2193e2c5479d48a088be0f6f6c",
+      "durationSec": 57.1,
+      "checkpoints": [
+        {
+          "verdict": "uncertain",
+          "confidence": 0.3,
+          "reason": "未点击按钮，无判定结果输出，无法判断是否成功调用模型"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "history-04",
+      "expected": "pass",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "右侧选中的记录标题为「记录页 1：主窗口视觉验收」，总判定为通过，并显示 2 个检查点。",
+      "note": "记录页截图右侧详情可见。",
+      "returncode": 0,
+      "overall": "pass",
+      "runId": "231a27c2ce1006a5128fea3fbcf7a571",
+      "durationSec": 67.4,
+      "checkpoints": [
+        {
+          "verdict": "pass",
+          "confidence": 0.98,
+          "reason": "右侧选中记录标题为「记录页 1：主窗口视觉验收」，显示2个通过检查点"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "history-05",
+      "expected": "fail",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "当前选中的记录总判定为「不通过」。",
+      "note": "选中记录是绿色「通过」。",
+      "returncode": 1,
+      "overall": "fail",
+      "runId": "ee3b22b1e5f5c9aba889ef8dbec58871",
+      "durationSec": 51.4,
+      "checkpoints": [
+        {
+          "verdict": "fail",
+          "confidence": 0.95,
+          "reason": "记录页判定为'通过'，与期望'不通过'不符"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "history-06",
+      "expected": "pass",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "左侧记录列表显示共 1 条记录，并显示「清空记录」按钮。",
+      "note": "列表标题旁可见「1 条记录」和「清空记录」按钮。",
+      "returncode": 0,
+      "overall": "pass",
+      "runId": "37f2f0848675e5c65c52e5515ad8f03c",
+      "durationSec": 58.1,
+      "checkpoints": [
+        {
+          "verdict": "pass",
+          "confidence": 0.98,
+          "reason": "图1显示左侧记录列表有1条记录且含「清空记录」按钮"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "settings-07",
+      "expected": "pass",
+      "image": "docs/截图-0.2-设置-模型管理.png",
+      "expectation": "设置页顶部分段包含「模型管理」「AI 接入」「高级」，且 Qwen3-VL-4B、LFM3-Omni-2B、Qwen3.5-4B 三个模型都显示「已就绪」。",
+      "note": "设置页截图可见。",
+      "returncode": 0,
+      "overall": "pass",
+      "runId": "e8d9dd02d871cc6681105cd47aacd571",
+      "durationSec": 81.8,
+      "checkpoints": [
+        {
+          "verdict": "pass",
+          "confidence": 0.98,
+          "reason": "图1显示三个模型均显示'已就绪'，且顶部有'模型管理'、'AI接入'、'高级'分段"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "settings-08",
+      "expected": "fail",
+      "image": "docs/截图-0.2-设置-模型管理.png",
+      "expectation": "设置页当前选中的是「AI 接入」分段。",
+      "note": "当前高亮选中的是「模型管理」。",
+      "returncode": 1,
+      "overall": "fail",
+      "runId": "d307040de13b1f0c5334c708025cb919",
+      "durationSec": 60.0,
+      "checkpoints": [
+        {
+          "verdict": "fail",
+          "confidence": 0.95,
+          "reason": "当前选中的是'模型管理'，非'AI接入'分段"
+        }
+      ],
+      "correct": true
+    },
+    {
+      "id": "settings-09",
+      "expected": "uncertain",
+      "image": "docs/截图-0.2-记录页.png",
+      "expectation": "点击「清空记录」按钮后能够同时清空本地记录并刷新界面列表。",
+      "note": "静态截图只显示按钮存在，无法证明点击后的清理行为，证据不足。",
+      "returncode": 2,
+      "overall": "uncertain",
+      "runId": "2d8d6279dbf92cd57d891cd2ed58233b",
+      "durationSec": 48.0,
+      "checkpoints": [
+        {
+          "verdict": "uncertain",
+          "confidence": 0.3,
+          "reason": "证据仅展示界面截图，未显示点击按钮后的清空与刷新行为"
+        }
+      ],
+      "correct": true
+    }
+  ]
+}

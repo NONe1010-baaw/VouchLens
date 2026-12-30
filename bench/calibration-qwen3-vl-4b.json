@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "method": "isotonic_pava_linear",
+  "samples": 374,
+  "points": [
+    {
+      "raw": 0.0,
+      "calibrated": 0.5529411764705883
+    },
+    {
+      "raw": 0.6870588235294118,
+      "calibrated": 0.5529411764705883
+    },
+    {
+      "raw": 0.95,
+      "calibrated": 0.6608695652173913
+    },
+    {
+      "raw": 0.9800000000000001,
+      "calibrated": 0.9137931034482759
+    },
+    {
+      "raw": 1.0,
+      "calibrated": 0.9137931034482759
+    }
+  ]
+}
