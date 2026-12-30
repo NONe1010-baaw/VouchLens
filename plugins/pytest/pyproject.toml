@@ -7,7 +7,7 @@ name = "vouchlens-pytest"
 version = "0.2.3"
 description = "Pytest reporter that screenshots failures and asks local VouchLens to judge"
 requires-python = ">=3.9"
-license = { text = "LicenseRef-MITNC-1.0" }
+license = { text = "MIT" }
 
 [project.entry-points.pytest11]
 vouchlens = "vouchlens_pytest"

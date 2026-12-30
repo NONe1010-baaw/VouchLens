@@ -8,7 +8,7 @@
 ![Linux x64](https://img.shields.io/badge/Linux-x64-fcc624?logo=linux&logoColor=black)
 ![Rust + Slint](https://img.shields.io/badge/Rust-Slint-dea584?logo=rust&logoColor=white)
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
-![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-6b7280)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 **面向 AI 软件的本机离线视觉验收判定器。** 给 VouchLens 一个期望结果加上证据（截图 / 录音 / 录屏），本机 ≤4B 多模态模型逐检查点给出 **通过 / 不通过 / 存疑** 的判定、理由、置信度与书面报告；内置 **MCP 服务器**，任何支持 MCP 的 AI 客户端都能把它当工具调用。
 
@@ -31,7 +31,7 @@
 - **完全在本机跑。** 不需要 API Key，不上传素材，无遥测——模型走本机 `llama-server`（默认 `Qwen3-VL-4B`）。
 - **要证据，不只是结论。** 每次判定都有 `runId`、逐检查点理由、`report.md` 和归档的证据文件，事后可查。
 - **原生、低占用、跨平台。** Rust + Slint 自绘界面，不套浏览器内核；一套代码同时构建 macOS / Windows / Linux。
-- **为 Agent 而做。** 严格的 MCP 服务器（9 个工具 + 只读资源），stdio 桥自动拉起后台服务，每次启动随机生成令牌。
+- **为 Agent 而做。** 严格的 MCP 服务器（11 个工具 + 只读资源），stdio 桥自动拉起后台服务，每次启动随机生成令牌。
 - **对不确定诚实。** 三种判定：`通过`、`不通过`、`存疑`（含证据不足）。
 
 ## 和其他工具怎么配合
@@ -184,7 +184,7 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 | `engine.rs` / `llama.rs` | llama-server 进程管理（独立端口 11435）、HTTP 客户端 |
 | `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | 检查点拆分、提示词、判定执行、模型输出解析与报告生成 |
 | `coordinator.rs` | 队列、运行状态、取消、历史查询，供界面 / CLI / MCP 共享 |
-| `mcp.rs` / `control.rs` / `tools.rs` | 9 个 MCP 工具、资源、HTTP 控制服务、跨平台工具定位 |
+| `mcp.rs` / `control.rs` / `tools.rs` | 11 个 MCP 工具、资源、HTTP 控制服务、跨平台工具定位 |
 | `ui/app.slint` + `main.rs` | Slint 三页界面：测试 / 记录 / 设置 |
 | `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | 命令行与 MCP stdio 桥 |
 
@@ -245,6 +245,6 @@ python3 bench/run_dataset.py --model qwen3-vl-4b       # 有模型后跑真实�
 
 ## 许可证
 
-[MITNC-1.0](LICENSE)（`LicenseRef-MITNC-1.0`）——MIT 加一条 **No Claude License** 条款（禁止 Anthropic 及其产品使用本软件）。© 2026 NONe1010-baaw。
+[MIT](LICENSE) © 2026 NONe1010-baaw。
 
 VouchLens 是本地测试辅助工具，判定结果是模型给出的判断，不构成保证；最终结论由你负责。

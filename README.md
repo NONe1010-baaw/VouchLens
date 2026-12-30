@@ -8,7 +8,7 @@
 ![Linux x64](https://img.shields.io/badge/Linux-x64-fcc624?logo=linux&logoColor=black)
 ![Rust + Slint](https://img.shields.io/badge/Rust-Slint-dea584?logo=rust&logoColor=white)
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
-![License MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-6b7280)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 **An offline, on-device visual acceptance judge for AI-built software.** Give VouchLens an expectation plus evidence (screenshots, audio, or screen recordings) and a local ≤4B multimodal model returns a per-checkpoint **pass / fail / uncertain** verdict with reasons, confidence, and a written report. It also ships an **MCP server**, so any MCP-capable AI client can call it as a tool.
 
@@ -31,7 +31,7 @@ Coding agents can write and refactor code quickly, but they still cannot reliabl
 - **Fully local.** No API key, no uploads, no telemetry. Inference runs through a local `llama-server` (default `Qwen3-VL-4B`).
 - **Evidence, not just a verdict.** Every run has a `runId`, per-checkpoint reasons, `report.md`, and archived evidence files.
 - **Native, small, cross-platform.** Rust + Slint custom-drawn UI, no browser engine; one codebase targets macOS, Windows, and Linux.
-- **Built for agents.** A strict MCP server (9 tools + read-only resources), a stdio bridge that starts the background service on demand, and a random per-launch control token.
+- **Built for agents.** A strict MCP server (11 tools + read-only resources), a stdio bridge that starts the background service on demand, and a random per-launch control token.
 - **Honest about uncertainty.** Three verdicts: `pass`, `fail`, and `uncertain` (insufficient evidence).
 
 ## How it fits other tools
@@ -184,7 +184,7 @@ Evidence (image / audio / video)
 | `engine.rs` / `llama.rs` | llama-server process management (port 11435) and HTTP client |
 | `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | Checkpoint split, prompts, execution, verdict parsing, report |
 | `coordinator.rs` | Queue, run state, cancellation, history; shared by UI, CLI, and MCP |
-| `mcp.rs` / `control.rs` / `tools.rs` | 9 MCP tools, resources, HTTP control service, platform tool lookup |
+| `mcp.rs` / `control.rs` / `tools.rs` | 11 MCP tools, resources, HTTP control service, platform tool lookup |
 | `ui/app.slint` + `main.rs` | Slint three-page UI: Test / History / Settings |
 | `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | CLI and MCP stdio bridge |
 
@@ -246,6 +246,6 @@ If VouchLens helps your agent workflow, a ⭐ helps other developers find it. Re
 
 ## License
 
-[MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`) — MIT plus a **No Claude License** clause (prohibits use by Anthropic and its products). © 2026 NONe1010-baaw.
+[MIT](LICENSE) © 2026 NONe1010-baaw.
 
 VouchLens is a local testing aid: verdicts are model judgements, not guarantees; you remain responsible for the final conclusion.

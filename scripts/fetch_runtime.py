@@ -21,6 +21,12 @@ import tempfile
 import urllib.request
 import zipfile
 
+# Windows runners default to a legacy code page (cp1252 on windows-latest); force UTF-8
+# so the status lines below (and any SystemExit message) never raise UnicodeEncodeError.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LLAMA_TAG = "b13810"
 FF_TAG = "v7.0.2"

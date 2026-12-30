@@ -1,7 +1,7 @@
 # Third-party notices
 
 VouchLens release packages bundle the following unmodified runtime executables so users do not
-need to install them separately. VouchLens itself remains under MITNC-1.0.
+need to install them separately. VouchLens itself remains under the MIT License.
 
 | Component | Version | License | Source |
 | --- | --- | --- | --- |

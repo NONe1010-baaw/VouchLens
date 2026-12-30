@@ -23,14 +23,14 @@
 
 1. 在 GitHub 新建空仓库 `NONe1010-baaw/VouchLens`（不要勾选 README / .gitignore / License）。
 2. 本机推送：`git remote add origin git@github.com:NONe1010-baaw/VouchLens.git && git push -u origin main --tags`。
-3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.2` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件（压缩包内应含 `runtime/bin`、`THIRD-PARTY-NOTICES.md`）。macOS 任务如遇到 GitHub 托管 `macos-15` runner 排队超时，可在本机 `./build.sh --install` 后手动补 macOS zip。
+3. 在 Actions 里确认 CI 通过（Windows `windows-latest`、Linux `ubuntu-22.04`）；给 `v0.2.3` 标签触发一次 Release 工作流，检查三个平台压缩包与 sha256 附件（压缩包内应含 `runtime/bin`、`THIRD-PARTY-NOTICES.md`）。macOS 任务如遇到 GitHub 托管 `macos-15` runner 排队超时，可在本机 `./build.sh --install` 后手动补 macOS zip。
 4. 在 Release 说明里写清：macOS 包为 ad-hoc 签名、未公证，首次打开需右键「打开」或 `xattr -dr com.apple.quarantine /Applications/VouchLens.app`；Windows 未做代码签名，首次运行可能触发 SmartScreen。
 5. 填好第 1 节的 Description / Topics / Social preview，再对外分享。
 
 ## 4. 曝光渠道与顺序（先英文后中文，或同日）
 
 1. **Show HN**：标题突出「offline / local / MCP / verdicts with reasons」而不是堆技术栈；正文讲清与 Playwright、Midscene.js、computer-use agent 的差异，附 9 条基准的真实数字（当前 qwen3-vl-4b 8/9，写明失败用例）。
-2. **Reddit**：r/LocalLLaMA（本机 ≤4B 模型 + llama.cpp 视角）、r/macapps / r/WindowsApps / r/linux（三平台原生桌面工具视角）、r/ClaudeAI / r/ClaudeCode（MCP 工具视角，注意 MITNC 禁止 Anthropic 及其产品使用，避免误踩）、r/QA / r/softwaretesting（验收视角）。每个社区分开写角度，不复制粘贴。
+2. **Reddit**：r/LocalLLaMA（本机 ≤4B 模型 + llama.cpp 视角）、r/macapps / r/WindowsApps / r/linux（三平台原生桌面工具视角）、r/ClaudeAI / r/ClaudeCode（MCP 工具视角）、r/QA / r/softwaretesting（验收视角）。每个社区分开写角度，不复制粘贴。
 3. **中文渠道**：V2EX「分享创造」、少数派、即刻、B 站（1–2 分钟录屏：截图/录屏 → 调用 MCP → 得到判定和报告）、小红书（跨平台效率工具向）。
 4. **MCP 生态目录**：awesome-mcp-servers、Smithery / MCP registry 类目录提 PR 或提交条目。
 5. **后续内容**：写 1 篇「怎么用本地 4B 模型做视觉验收」的技术文章（含失败案例），比反复发推广更可持续。
