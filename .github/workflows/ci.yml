@@ -16,7 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-latest, ubuntu-22.04]
+        # macOS is built and verified on the maintainer Mac (see docs/0.2.0-更新说明.md);
+        # hosted macos-15 runners were unavailable for this repository, so CI runs Windows + Linux.
+        os: [windows-latest, ubuntu-22.04]
     steps:
       - uses: actions/checkout@v4
 
@@ -62,14 +64,6 @@ jobs:
       - name: Build release binaries
         run: cargo build --release --locked
 
-      - name: Assemble macOS app bundle and smoke test
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          ./build.sh
-          test -x build/VouchLens.app/Contents/MacOS/vouchlens-app
-          test -x build/VouchLens.app/Contents/MacOS/vouchlens-mcp
-          ./build/VouchLens.app/Contents/MacOS/vouchlens --help >/dev/null
 
       - name: Package Windows binaries
         if: runner.os == 'Windows'
@@ -94,5 +88,4 @@ jobs:
           path: |
             VouchLens-windows-x64.zip
             VouchLens-linux-x64.tar.gz
-            build/VouchLens.app
           if-no-files-found: ignore
