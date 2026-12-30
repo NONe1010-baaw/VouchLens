@@ -1,0 +1,164 @@
+# TestLens
+
+**Local, offline, vision-based acceptance judging for AI-built software.** Give TestLens an expected outcome plus evidence (screenshots, audio, screen recordings) and a ≤4B on-device multimodal model returns per-checkpoint **Pass / Fail / Uncertain** verdicts, reasons, confidence and a written report — with a built-in **MCP server** so any MCP-capable AI agent can call it as a tool.
+
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MCP Protocol](docs/TestLens-MCP操作协议.md)
+
+![TestLens main window](docs/截图-0.0.1-主窗口.png)
+
+## Why
+
+Coding agents can write and refactor software faster than ever, but they still cannot reliably *see* whether the result is actually right. Classic assertions test DOM nodes and logs — not what a user sees. TestLens fills that gap:
+
+- **Runs entirely on your Mac.** No API keys, no uploads, no telemetry — models run through a local `llama-server` (default `Qwen3-VL-4B`).
+- **Built for evidence, not just answers.** Every run gets a `runId`, per-checkpoint reasoning, a `report.md` and copied evidence files you can inspect later.
+- **Built for agents.** A strict MCP server (9 tools + read-only resources) over stdio or local HTTP, using a random per-launch token.
+- **Honest about uncertainty.** Three verdicts: `pass`, `fail`, and `uncertain` (including "not enough evidence").
+
+## Features
+
+- **Verdicts with reasons** — each checkpoint carries a verdict, a natural-language reason, supporting evidence references and a confidence value; overall verdict is `fail` if any checkpoint fails, `pass` if all pass, otherwise `uncertain`.
+- **Images, audio and video** — images are resized to a configurable long edge; video is either sampled into frames or, for models that support it (LFM3-Omni-2B, ≤20 s), fed natively including audio; audio can be transcribed with `whisper-cli` when the selected model cannot listen directly.
+- **Model manager** — models are described in [`Resources/model_link.json`](Resources/model_link.json) with exact byte sizes and SHA-256; the app checks them on launch and can download missing files with resume support and multi-source fallback (`Doubao CDN → ModelScope → HuggingFace`).
+- **Same database for humans and agents** — runs started from the UI and runs started over MCP land in the same SQLite store and history view (AI-triggered runs carry an `AI` badge).
+- **No system permissions required** — TestLens does not record your screen or use the microphone itself; it only reads the evidence files you pass in.
+- **Zero third-party dependencies** — pure Swift/Foundation/SwiftUI/AppKit/SQLite; macOS 14+, Apple Silicon.
+
+| Result & history | Settings |
+| --- | --- |
+| ![History](docs/截图-0.0.1-记录页.png) | ![Settings](docs/截图-0.0.1-设置-模型与权限.png) |
+
+## Requirements
+
+- macOS 14+ on Apple Silicon (built with Swift 6 toolchain, `swift-tools-version:6.0`)
+- [`llama-server`](https://github.com/ggml-org/llama.cpp) — e.g. `brew install llama.cpp`
+- `ffmpeg` (and `ffprobe`) — `brew install ffmpeg`
+- Optional: `whisper-cli` + a `ggml` Whisper model for audio transcription — `brew install whisper-cpp`
+
+TestLens looks up `llama-server`, `ffmpeg` and `whisper-cli` by name in your `PATH`, `~/LocalEngines`, `/opt/homebrew/bin`, `/usr/local/bin` and `/opt/local/bin`, or you can set explicit absolute paths in **Settings › Advanced**.
+
+## Quick start
+
+```bash
+git clone https://github.com/NONe1010-baaw/TestLens.git
+cd TestLens
+
+# Build TestLens.app into ./build (ad-hoc signed by default; pass SIGN_ID="..." to use your own identity)
+./build.sh
+
+# Launch
+open build/TestLens.app        # or: ./build.sh --install  (copies to /Applications)
+
+# Run unit tests
+swift test --disable-sandbox
+```
+
+First run: open **TestLens ▸ Settings… (⌘,)** → **Models** → download `Qwen3-VL-4B-Instruct` (~3.1 GB), or copy your own GGUF files into `~/models` following the paths in `Resources/model_link.json`.
+
+### CLI
+
+```bash
+.build/release/testlens models          # list models and whether they are ready
+.build/release/testlens status          # engine status
+.build/release/testlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
+.build/release/testlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+.build/release/testlens stop            # stop the local engine
+```
+
+### MCP (for AI agents)
+
+Point any MCP client at the bundled stdio bridge:
+
+```json
+{
+  "mcpServers": {
+    "testlens": {
+      "command": "/Applications/TestLens.app/Contents/MacOS/testlens-mcp"
+    }
+  }
+}
+```
+
+The bridge starts the app in the background (`open -g`, no focus stealing) if needed, then talks to its local control server on `127.0.0.1:11436` using the bearer token in `~/Library/Application Support/TestLens/control.json`.
+
+**Tools:** `testlens_status`, `testlens_judge`, `testlens_run_wait`, `testlens_run_get`, `testlens_run_cancel`, `testlens_history_list`, `testlens_report_get`, `testlens_models_list`, `testlens_models_download`.
+**Resources:** `testlens://status`, `testlens://models`, `testlens://runs`, `testlens://runs/{runId}/report`, `testlens://runs/{runId}/result`.
+
+Full schema, error codes and examples: [docs/TestLens-MCP操作协议.md](docs/TestLens-MCP操作协议.md).
+
+## Models
+
+| id | Params | Capabilities | License | Files |
+| --- | --- | --- | --- | --- |
+| `qwen3-vl-4b` | 4B | text / image / video | Apache-2.0 | Qwen3VL-4B-Instruct Q4_K_M (2.50 GB) + mmproj F16 (836 MB) |
+| `lfm3-omni-2b` | 2.2B | text / image / audio / video | LFM Open License | LFM3-Omni-2B Q4_K_M (1.10 GB) + mmproj Q8_0 (507 MB) |
+| `qwen3.5-4b` | 4B | text / image / video | local only, not downloadable | bring your own GGUF |
+
+## How it works
+
+```
+evidence (image / audio / video)
+   │
+   ├─ VTMedia   resize images · ffmpeg → 16 kHz wav · video frames or native video · whisper transcript
+   ├─ VTInfer   model presets · model_link.json + SHA-256 downloader · llama-server lifecycle · prompt + verdict parser
+   ├─ VTEngine  run queue (1 active, 4 queued) · test runner · checkpoint builder · report writer · local control server (MCP)
+   ├─ VTMCP     tool catalog · MCP JSON-RPC dispatcher · HTTP header rules
+   ├─ VTUI      SwiftUI app (bench / result / history / settings)
+   ├─ TestLensCLI   `testlens` CLI
+   └─ TestLensMCP   `testlens-mcp` stdio ↔ HTTP bridge
+```
+
+| Target | Role |
+| --- | --- |
+| `VTCore` | Models, SQLite `Store`, `AppSettings`, paths, `ToolLocator`, version |
+| `VTMedia` | `ImagePrep`, `AudioPrep`, `VideoPrep`, `WhisperCLI` |
+| `VTInfer` | `ModelCatalog`, `ModelLink`, `ModelDownloader`, `EngineManager`, `LlamaClient`, `Prompts`, `VerdictParser` |
+| `VTMCP` | `ToolCatalog`, `MCPDispatcher`, `MCPHttpRules`, protocol types |
+| `VTEngine` | `TestRunner`, `CheckpointBuilder`, `ReportWriter`, `RunCoordinator`, `EnvironmentInspector`, `ControlServer`, `AppControlService`, `ControlHub` |
+| `VTUI` | `AppState`, `ContentView`, `BenchView`, `ResultView`, `HistoryView`, `SettingsWindow`, `Style` |
+| `TestLensApp` / `TestLensCLI` / `TestLensMCP` | App entry point, CLI, MCP stdio bridge |
+
+### Where data lives
+
+| Item | Location |
+| --- | --- |
+| Settings | `UserDefaults` key `TestLens.settings.v1` |
+| Run database | `~/Library/Application Support/TestLens/db.sqlite` |
+| Reports & evidence copies | `~/Library/Application Support/TestLens/runs/<runId>/` |
+| Control token | `~/Library/Application Support/TestLens/control.json` (0600, removed on exit) |
+| Engine log | `~/Library/Logs/TestLens/engine.log` |
+| Models | `~/models/` (configurable) |
+
+## Limitations
+
+- One judge at a time per machine (queue depth 4; a 6th concurrent request returns `queue_full`).
+- Local 4B models are fast enough for spot checks and evidence-based acceptance, **not** designed as a CI gate at scale; expect seconds to tens of seconds per run depending on evidence size and model.
+- Audio-on-video requires a model that natively listens (`lfm3-omni-2b`) or a local `whisper-cli` setup for other models.
+- MCP `notifications/progress` and `prompts` are not implemented; poll with `testlens_run_wait` / `testlens_run_get`.
+- Very large evidence (long videos) is sampled (≤6–8 frames by default) to stay within context limits.
+- **Not calibrated**: confidence values are self-reported by the model. There is no public accuracy benchmark yet — see [Roadmap](#roadmap).
+
+## Roadmap
+
+- A small labelled benchmark (pass / fail / uncertain) reporting accuracy and false-pass rate.
+- Optional export/CI integration and batch runs.
+- English docs for the MCP protocol.
+
+## Documentation
+
+Everything in [`docs/`](docs/) is currently in Chinese:
+
+- [MCP protocol](docs/TestLens-MCP操作协议.md)
+- [Module contracts](docs/模块接口契约.md)
+- [Verification report 0.0.1](docs/0.0.1-验证报告.md) · [0.0.2 release notes](docs/0.0.2-更新说明.md)
+- [UI redesign notes](docs/TestLens界面重构方案.md) · [HTML preview](docs/界面预览.html)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and PRs are welcome; please include your macOS version, chip, selected model and a sample evidence file when reporting misjudgements.
+
+## License
+
+[MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`) — MIT plus a **No Claude License** clause (the software may not be used by Anthropic or its products). © 2026 NONe1010-baaw.
+
+TestLens is a local testing aid; its verdicts are model judgements, not guarantees. You remain responsible for the final call.

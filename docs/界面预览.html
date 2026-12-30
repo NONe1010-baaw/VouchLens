@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>TestLens 界面改版预览</title>
+<style>
+:root{
+  --bg:#1e1e20; --side:#252528; --card:#2a2a2d; --card2:#313134;
+  --stroke:rgba(255,255,255,.08); --stroke2:rgba(255,255,255,.13);
+  --t1:rgba(255,255,255,.88); --t2:rgba(255,255,255,.58); --t3:rgba(255,255,255,.48);
+  --blue:#0a84ff; --green:#30d158; --red:#ff453a; --orange:#ff9f0a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"SF Pro Text","PingFang SC",sans-serif;background:#121214;color:var(--t1);
+  -webkit-font-smoothing:antialiased;font-size:13px;line-height:1.4}
+#stage{display:grid;grid-template-columns:1180px 1180px;gap:36px;padding:40px;width:max-content}
+body.single #stage{display:block;padding:40px;width:max-content}
+body.single .win{display:none!important}
+body.single .win.show{display:flex!important}
+.win{width:1180px;height:760px;border-radius:12px;overflow:hidden;background:var(--bg);
+  box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.10);display:flex;position:relative}
+.win.settings{width:700px;height:580px;flex-direction:column}
+
+/* ---------- sidebar ---------- */
+.side{width:190px;background:var(--side);display:flex;flex-direction:column;padding-top:16px;flex:none}
+.lights{display:flex;gap:8px;padding:0 18px;margin-bottom:22px}
+.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.nav{padding:0 8px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--t1)}
+.nav-item svg{width:15px;height:15px;stroke:var(--blue);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav-item.sel{background:rgba(10,132,255,.32);font-weight:500}
+
+/* ---------- detail frame ---------- */
+.detail{flex:1;display:flex;flex-direction:column;min-width:0}
+.titlebar{height:52px;flex:none;display:flex;align-items:center;padding:0 22px;font-size:15px;font-weight:600;letter-spacing:.01em}
+.cols{flex:1;display:flex;min-height:0}
+
+/* ---------- form column ---------- */
+.form{width:452px;flex:none;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--stroke)}
+.form-scroll{flex:1;overflow:hidden;padding:6px 22px 12px;display:flex;flex-direction:column;gap:14px}
+.label{font-size:11.5px;color:var(--t2);margin:0 0 6px 2px;display:flex;justify-content:space-between}
+.label .req{color:var(--t3)}
+.field{background:#242426;border:1px solid var(--stroke2);border-radius:7px;padding:7px 10px;font-size:13px;min-height:31px;color:var(--t1)}
+.field.area{min-height:70px}
+.field .ph{color:var(--t3)}
+.field:focus{outline:none}
+.dropzone{border:1.5px dashed rgba(255,255,255,.20);border-radius:10px;padding:16px 14px;display:flex;align-items:center;gap:10px;color:var(--t2);font-size:12.5px}
+.dropzone svg{width:18px;height:18px;stroke:var(--t2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dropzone b{color:var(--t1);font-weight:500}
+.hint{font-size:11px;color:var(--t3);margin-top:6px;padding-left:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:var(--card2);border:1px solid var(--stroke);border-radius:7px;font-size:12px}
+.chip svg{width:13px;height:13px;stroke:var(--t2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.chip .x{color:var(--t3);font-size:12px;margin-left:2px}
+.chip.add{color:var(--t2);border-style:dashed;background:transparent;padding:0 10px}
+
+/* env banner */
+.env{display:flex;flex-direction:column;gap:6px}
+.env-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.25);font-size:12px}
+.env-row svg{width:14px;height:14px;stroke:var(--orange);fill:none;stroke-width:1.6;flex:none}
+.env-row .grow{flex:1;color:var(--t1)}
+.env-row .sub{color:var(--t2)}
+.btn-s{height:24px;padding:0 10px;border-radius:6px;background:var(--card2);border:1px solid var(--stroke2);color:var(--t1);font-size:12px;display:inline-flex;align-items:center}
+.btn-s.primary{background:rgba(10,132,255,.22);border-color:rgba(10,132,255,.45);color:#6cb6ff}
+progress-ish .bar{display:block}
+
+/* footer of form */
+.form-foot{border-top:1px solid var(--stroke);padding:12px 22px 16px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.015)}
+.model-row{display:flex;align-items:center;gap:8px}
+.model-row .lbl{font-size:11.5px;color:var(--t2);flex:none}
+.popup{flex:1;height:28px;border-radius:7px;background:#313134;border:1px solid var(--stroke2);display:flex;align-items:center;padding:0 9px;font-size:12.5px;gap:6px}
+.popup .grow{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.popup svg{width:12px;height:12px;stroke:var(--t2);fill:none;stroke-width:1.6;stroke-linecap:round}
+.engine{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2);flex:none}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.dot.off{background:rgba(255,255,255,.3)}
+.btn-primary{height:38px;border-radius:8px;background:var(--blue);color:#fff;font-size:14.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 1px 2px rgba(0,0,0,.3)}
+.btn-primary.disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.32);box-shadow:none}
+.prog{display:flex;flex-direction:column;gap:5px}
+.prog .row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--t2)}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
+
+/* ---------- result column ---------- */
+.result{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 22px 18px;gap:12px;overflow:hidden}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:12px;padding:14px 16px}
+.rhead{display:flex;align-items:flex-start;gap:12px}
+.vbig{display:flex;align-items:center;gap:7px;font-size:21px;font-weight:700;letter-spacing:.01em}
+.vbig svg{width:24px;height:24px;flex:none}
+.pass{color:var(--green)} .fail{color:var(--red)} .warn{color:var(--orange)}
+svg.pass{stroke:var(--green)} svg.fail{stroke:var(--red)} svg.warn{stroke:var(--orange)}
+.rhead .mid{flex:1;min-width:0;padding-top:1px}
+.rtitle{font-size:16px;font-weight:600}
+.rmeta{font-size:11.5px;color:var(--t2);margin-top:2px}
+.sect{font-size:12.5px;font-weight:600;color:var(--t2);letter-spacing:.02em;margin:2px 2px -4px}
+.cp{background:var(--card);border:1px solid var(--stroke);border-radius:11px;padding:11px 14px;display:flex;flex-direction:column;gap:5px}
+.cp-head{display:flex;align-items:center;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:20px;flex:none}
+.badge svg{width:11px;height:11px}
+.badge.pass{background:rgba(48,209,88,.14)} .badge.fail{background:rgba(255,69,58,.16)} .badge.warn{background:rgba(255,159,10,.16)}
+.cp-name{font-size:13px;font-weight:500;flex:1}
+.conf{font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
+.cp-reason{font-size:12.5px;color:var(--t1);opacity:.92;padding-left:1px}
+.cp-ev{font-size:11px;color:var(--t2);display:flex;align-items:center;gap:5px}
+.cp-ev svg{width:11px;height:11px;stroke:var(--t2);fill:none;stroke-width:1.6}
+.thumbs{display:flex;gap:10px}
+.thumb{background:var(--card);border:1px solid var(--stroke);border-radius:10px;padding:8px;width:236px}
+.mini{height:118px;border-radius:6px;background:#19191b;border:1px solid var(--stroke);position:relative;overflow:hidden}
+.mini .mbar{height:16px;background:#26262a;border-bottom:1px solid var(--stroke);display:flex;align-items:center;padding:0 7px;gap:4px}
+.mini .mbar i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.22)}
+.mini .toast{position:absolute;left:50%;top:38%;transform:translateX(-50%);background:rgba(48,209,88,.9);color:#06220f;font-size:9px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.mini .btn{position:absolute;right:9px;top:24px;width:34px;height:11px;border-radius:3px;background:rgba(255,255,255,.2)}
+.thumb .cap{font-size:11px;color:var(--t2);margin-top:6px;display:flex;justify-content:space-between;gap:6px}
+.thumb .cap b{font-weight:500;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* empty state */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.empty svg.big{width:44px;height:44px;stroke:rgba(255,255,255,.28);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.empty h3{font-size:16px;font-weight:600;color:var(--t1);opacity:.72}
+.empty p{font-size:12px;color:var(--t3);max-width:320px}
+.legend{display:flex;gap:14px;margin-top:10px}
+
+/* history list */
+.hist{width:296px;flex:none;border-right:1px solid var(--stroke);display:flex;flex-direction:column}
+.hist-head{display:flex;align-items:baseline;justify-content:space-between;padding:8px 18px 10px}
+.hist-head b{font-size:17px;font-weight:600}
+.hist-head span{font-size:11.5px;color:var(--t3)}
+.hlist{padding:0 8px;display:flex;flex-direction:column;gap:2px}
+.hrow{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:8px}
+.hrow.sel{background:rgba(10,132,255,.28)}
+.hrow svg{width:16px;height:16px;margin-top:2px;flex:none}
+.hrow .t{font-size:13px;font-weight:500;line-height:1.25}
+.hrow .s{font-size:11px;color:var(--t2);margin-top:2px}
+
+/* settings window */
+.s-titlebar{height:52px;flex:none;display:flex;align-items:center;padding:0 18px;position:relative}
+.s-titlebar .lights{padding:0;margin:0}
+.s-titlebar .tname{position:absolute;left:80px;top:17px;font-size:14px;color:var(--t1);font-weight:600}
+.seg{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;display:flex;background:rgba(255,255,255,.07);border-radius:7px;padding:2px;gap:2px}
+.seg span{height:24px;padding:0 16px;font-size:12.5px;display:flex;align-items:center;border-radius:5.5px;color:var(--t2)}
+.seg span.on{background:rgba(255,255,255,.16);color:var(--t1);font-weight:500}
+.s-body{flex:1;overflow:hidden;padding:10px 24px 20px;display:flex;flex-direction:column;gap:8px}
+.s-sect{font-size:12.5px;font-weight:600;color:var(--t2);margin:8px 2px 2px}
+.mrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--stroke);border-radius:10px;padding:10px 13px}
+.mrow .info{flex:1;min-width:0}
+.mrow .nm{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.tag{font-size:10.5px;font-weight:500;color:var(--t2);border:1px solid var(--stroke2);border-radius:4px;padding:1px 5px}
+.caps{display:flex;gap:4px}
+.cap{font-size:10.5px;color:var(--t2);background:rgba(255,255,255,.07);border-radius:4px;padding:1px 5px}
+.mrow .ds{font-size:11.5px;color:var(--t2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pstat{font-size:11.5px;color:var(--t2);display:flex;align-items:center;gap:5px;flex:none}
+.pstat svg{width:13px;height:13px;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.prow{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+.prow:last-of-type{border-bottom:none}
+.prow .info{flex:1}
+.prow .nm{font-size:13px;font-weight:500}
+.prow .ds{font-size:11.5px;color:var(--t2);margin-top:1px}
+.footnote{font-size:11px;color:var(--t3);padding-left:2px}
+
+.toggle{width:34px;height:20px;border-radius:10px;background:var(--blue);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;right:1.5px;top:1.5px;width:17px;height:17px;border-radius:50%;background:#fff}
+.codebox{display:flex;align-items:center;gap:10px;background:#1b1b1d;border:1px solid var(--stroke);border-radius:9px;padding:9px 10px 9px 13px}
+.codebox .code{flex:1;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tooltags{display:flex;flex-wrap:wrap;gap:5px}
+.tool{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:var(--t2);background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:5px;padding:2px 6px}
+.ai{font-size:9.5px;font-weight:700;color:#6cb6ff;background:rgba(10,132,255,.2);border-radius:4px;padding:1px 4px;margin-left:4px;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ===================== 1. 主窗口 · 判定结果 ===================== -->
+<div class="win" id="s1">
+  <div class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="nav">
+      <div class="nav-item sel">
+        <svg viewBox="0 0 16 16"><path d="M2.5 4l1.2 1.2L6 3"/><path d="M2.5 9l1.2 1.2L6 8"/><path d="M8.5 4.2h5"/><path d="M8.5 9.2h5"/></svg>测试
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2.5v2.2h2.2"/><path d="M8 5v3.3l2.2 1.3"/></svg>记录
+      </div>
+    </div>
+  </div>
+  <div class="detail">
+    <div class="titlebar">TestLens</div>
+    <div class="cols">
+      <div class="form">
+        <div class="form-scroll">
+          <div>
+            <div class="label"><span>标题</span><span class="req">可选</span></div>
+            <div class="field">登录后保存设置</div>
+          </div>
+          <div>
+            <div class="label"><span>期望结果</span><span class="req">必填</span></div>
+            <div class="field area">点击「保存」后，界面顶部出现绿色提示「保存成功」，且保存按钮恢复可点击。</div>
+          </div>
+          <div>
+            <div class="label"><span>操作步骤</span><span class="req">可选</span></div>
+            <div class="field area">在设置页修改昵称，点击右上角「保存」按钮。</div>
+          </div>
+          <div>
+            <div class="label"><span>证据</span><span class="req">图片 · 音频 · 视频</span></div>
+            <div class="chips">
+              <span class="chip">
+                <svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2.5 10.5l3-3 2.5 2.5 2-2 3.5 3.5"/><circle cx="6" cy="6" r="1"/></svg>截图-保存成功.png<span class="x">✕</span>
+              </span>
+              <span class="chip">
+                <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5"/><path d="M6.5 6.3l3.5 1.7-3.5 1.7z"/></svg>demo.mp4 · 4 秒<span class="x">✕</span>
+              </span>
+              <span class="chip add">＋ 添加</span>
+            </div>
+            <div class="hint">也可以把文件直接拖进来。只填文字没有证据时，模型会判「存疑」。</div>
+          </div>
+        </div>
+        <div class="form-foot">
+          <div class="model-row">
+            <span class="lbl">模型</span>
+            <span class="popup"><span class="grow">Qwen3-VL-4B（视觉主力）</span>
+              <svg viewBox="0 0 12 12"><path d="M3.5 4.6L6 2.4l2.5 2.2"/><path d="M3.5 7.4L6 9.6l2.5-2.2"/></svg>
+            </span>
+            <span class="engine"><span class="dot"></span>引擎就绪</span>
+          </div>
+          <div class="btn-primary">开始判定</div>
+        </div>
+      </div>
+      <div class="result">
+        <div class="card">
+          <div class="rhead">
+            <div class="vbig fail">
+              <svg viewBox="0 0 24 24" class="fail" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>不通过
+            </div>
+            <div class="mid">
+              <div class="rtitle">登录后保存设置</div>
+              <div class="rmeta">Qwen3-VL-4B · 12.4 秒 · 今天 17:42</div>
+            </div>
+            <span class="btn-s">显示报告</span>
+          </div>
+        </div>
+        <div class="sect">检查点 · 2</div>
+        <div class="cp">
+          <div class="cp-head">
+            <span class="badge pass"><svg viewBox="0 0 12 12" class="pass"><path d="M2.2 6.4l2.4 2.4 5-5.4"/></svg>通过</span>
+            <span class="cp-name">界面顶部出现「保存成功」提示</span><span class="conf">置信度 0.95</span>
+          </div>
+          <div class="cp-reason">截图顶部可见绿色横幅，文字为「保存成功」，其余区域未被遮挡。</div>
+          <div class="cp-ev"><svg viewBox="0 0 12 12"><path d="M4.5 7.5l3-3M5 3.5l1-1a2 2 0 013 3l-1 1M7 8.5l-1 1a2 2 0 01-3-3l1-1"/></svg>截图-保存成功.png</div>
+        </div>
+        <div class="cp">
+          <div class="cp-head">
+            <span class="badge fail"><svg viewBox="0 0 12 12" class="fail"><path d="M3 3l6 6M9 3l-6 6"/></svg>不通过</span>
+            <span class="cp-name">保存按钮恢复可点击</span><span class="conf">置信度 0.88</span>
+          </div>
+          <div class="cp-reason">截图中「保存」按钮仍是灰色禁用状态，与期望不符。</div>
+          <div class="cp-ev"><svg viewBox="0 0 12 12"><path d="M4.5 7.5l3-3M5 3.5l1-1a2 2 0 013 3l-1 1M7 8.5l-1 1a2 2 0 01-3-3l1-1"/></svg>截图-保存成功.png</div>
+        </div>
+        <div class="sect">证据 · 2</div>
+        <div class="thumbs">
+          <div class="thumb">
+            <div class="mini">
+              <div class="mbar"><i></i><i></i><i></i></div>
+              <div class="toast">保存成功</div>
+              <div class="btn"></div>
+            </div>
+            <div class="cap"><b>截图-保存成功.png</b><span>图片</span></div>
+          </div>
+          <div class="thumb">
+            <div class="mini">
+              <div class="mbar"><i></i><i></i><i></i></div>
+              <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center">
+                <svg viewBox="0 0 16 16" style="width:13px;height:13px;fill:rgba(255,255,255,.8)"><path d="M5.5 3.8l7 4.2-7 4.2z"/></svg>
+              </div>
+            </div>
+            <div class="cap"><b>demo.mp4</b><span>4 秒 · 4 帧</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 2. 主窗口 · 空状态 + 环境检查 ===================== -->
+<div class="win" id="s2">
+  <div class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="nav">
+      <div class="nav-item sel">
+        <svg viewBox="0 0 16 16"><path d="M2.5 4l1.2 1.2L6 3"/><path d="M2.5 9l1.2 1.2L6 8"/><path d="M8.5 4.2h5"/><path d="M8.5 9.2h5"/></svg>测试
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2.5v2.2h2.2"/><path d="M8 5v3.3l2.2 1.3"/></svg>记录
+      </div>
+    </div>
+  </div>
+  <div class="detail">
+    <div class="titlebar">TestLens</div>
+    <div class="cols">
+      <div class="form">
+        <div class="form-scroll">
+          <div class="env">
+            <div class="env-row">
+              <svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.3v3.2"/><circle cx="8" cy="11.6" r=".4" fill="#ff9f0a"/></svg>
+              <span class="grow">模型 LFM3-Omni-2B 未下载 <span class="sub">1.6 GB</span></span>
+              <span class="btn-s primary">下载</span>
+            </div>
+            <div class="env-row">
+              <svg viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.3v3.2"/><circle cx="8" cy="11.6" r=".4" fill="#ff9f0a"/></svg>
+              <span class="grow">屏幕录制未授权</span>
+              <span class="btn-s">去开启</span>
+            </div>
+          </div>
+          <div>
+            <div class="label"><span>标题</span><span class="req">可选</span></div>
+            <div class="field"><span class="ph">给这次判定起个名字</span></div>
+          </div>
+          <div>
+            <div class="label"><span>期望结果</span><span class="req">必填</span></div>
+            <div class="field area"><span class="ph">例：点击保存后，界面提示「保存成功」。</span></div>
+          </div>
+          <div>
+            <div class="label"><span>操作步骤</span><span class="req">可选</span></div>
+            <div class="field area"><span class="ph">例：按什么顺序点哪里、做了什么。</span></div>
+          </div>
+          <div>
+            <div class="label"><span>证据</span><span class="req">图片 · 音频 · 视频</span></div>
+            <div class="dropzone">
+              <svg viewBox="0 0 18 18"><path d="M9 12V4M5.5 7.2L9 3.7l3.5 3.5"/><path d="M3 12.5v1a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1"/></svg>
+              <span><b>把图片、音频或视频拖到这里</b>，或 <span style="color:#6cb6ff">点按选择</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="form-foot">
+          <div class="model-row">
+            <span class="lbl">模型</span>
+            <span class="popup"><span class="grow">Qwen3-VL-4B（视觉主力）</span>
+              <svg viewBox="0 0 12 12"><path d="M3.5 4.6L6 2.4l2.5 2.2"/><path d="M3.5 7.4L6 9.6l2.5-2.2"/></svg>
+            </span>
+            <span class="engine"><span class="dot off"></span>未启动</span>
+          </div>
+          <div class="btn-primary disabled">开始判定</div>
+        </div>
+      </div>
+      <div class="result">
+        <div class="empty">
+          <svg class="big" viewBox="0 0 44 44"><circle cx="19" cy="19" r="12"/><path d="M28 28l9 9"/><path d="M19 13.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg>
+          <h3>判定结果会显示在这里</h3>
+          <p>填好期望结果和证据，点「开始判定」。</p>
+          <div class="legend">
+            <span class="badge pass"><svg viewBox="0 0 12 12" class="pass"><path d="M2.2 6.4l2.4 2.4 5-5.4"/></svg>通过</span>
+            <span class="badge fail"><svg viewBox="0 0 12 12" class="fail"><path d="M3 3l6 6M9 3l-6 6"/></svg>不通过</span>
+            <span class="badge warn"><svg viewBox="0 0 12 12" class="warn"><path d="M4.2 4.3a1.8 1.8 0 113 1.3c-.7.5-1.2.9-1.2 1.7"/><circle cx="6" cy="9.6" r=".4"/></svg>存疑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 3. 主窗口 · 记录 ===================== -->
+<div class="win" id="s3">
+  <div class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="nav">
+      <div class="nav-item">
+        <svg viewBox="0 0 16 16"><path d="M2.5 4l1.2 1.2L6 3"/><path d="M2.5 9l1.2 1.2L6 8"/><path d="M8.5 4.2h5"/><path d="M8.5 9.2h5"/></svg>测试
+      </div>
+      <div class="nav-item sel">
+        <svg viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2.5v2.2h2.2"/><path d="M8 5v3.3l2.2 1.3"/></svg>记录
+      </div>
+    </div>
+  </div>
+  <div class="detail">
+    <div class="titlebar">TestLens</div>
+    <div class="cols">
+      <div class="hist">
+        <div class="hist-head"><b>记录</b><span>4 条</span></div>
+        <div class="hlist">
+          <div class="hrow">
+            <svg viewBox="0 0 16 16" class="pass" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.2 8.2l2 2 3.6-4"/></svg>
+            <div><div class="t">登录后保存设置</div><div class="s">今天 17:12 · Qwen3-VL-4B</div></div>
+          </div>
+          <div class="hrow sel">
+            <svg viewBox="0 0 16 16" class="fail" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 2.6h5.6l3.6 3.6v5.6l-3.6 3.6H5.2l-3.6-3.6V6.2z"/><path d="M6.2 6.2l3.6 3.6M9.8 6.2l-3.6 3.6"/></svg>
+            <div><div class="t">登录后保存设置</div><div class="s">今天 16:58 · Qwen3-VL-4B</div></div>
+          </div>
+          <div class="hrow">
+            <svg viewBox="0 0 16 16" class="warn" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M6 5.9a2 2 0 113.4 1.4c-.8.6-1.4 1-1.4 2"/><circle cx="8" cy="11.5" r=".4"/></svg>
+            <div><div class="t">语音提示确认<span class="ai">AI</span></div><div class="s">昨天 21:03 · LFM3-Omni-2B</div></div>
+          </div>
+          <div class="hrow">
+            <svg viewBox="0 0 16 16" class="pass" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5.2 8.2l2 2 3.6-4"/></svg>
+            <div><div class="t">设置页改版回归<span class="ai">AI</span></div><div class="s">昨天 15:20 · Qwen3.5-4B</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="result">
+        <div class="card">
+          <div class="rhead">
+            <div class="vbig fail">
+              <svg viewBox="0 0 24 24" class="fail" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>不通过
+            </div>
+            <div class="mid">
+              <div class="rtitle">登录后保存设置</div>
+              <div class="rmeta">Qwen3-VL-4B · 12.4 秒 · 今天 16:58</div>
+            </div>
+            <span class="btn-s">显示报告</span>
+          </div>
+        </div>
+        <div class="sect">检查点 · 2</div>
+        <div class="cp">
+          <div class="cp-head">
+            <span class="badge pass"><svg viewBox="0 0 12 12" class="pass"><path d="M2.2 6.4l2.4 2.4 5-5.4"/></svg>通过</span>
+            <span class="cp-name">界面顶部出现「保存成功」提示</span><span class="conf">置信度 0.95</span>
+          </div>
+          <div class="cp-reason">截图顶部可见绿色横幅，文字为「保存成功」，其余区域未被遮挡。</div>
+        </div>
+        <div class="cp">
+          <div class="cp-head">
+            <span class="badge fail"><svg viewBox="0 0 12 12" class="fail"><path d="M3 3l6 6M9 3l-6 6"/></svg>不通过</span>
+            <span class="cp-name">保存按钮恢复可点击</span><span class="conf">置信度 0.88</span>
+          </div>
+          <div class="cp-reason">截图中「保存」按钮仍是灰色禁用状态，与期望不符。</div>
+        </div>
+        <div class="sect">证据 · 1</div>
+        <div class="thumbs">
+          <div class="thumb">
+            <div class="mini">
+              <div class="mbar"><i></i><i></i><i></i></div>
+              <div class="toast">保存成功</div>
+              <div class="btn"></div>
+            </div>
+            <div class="cap"><b>截图-保存成功.png</b><span>图片</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 4. 独立设置窗口 · AI 接入（MCP） ===================== -->
+<div class="win settings" id="s4">
+  <div class="s-titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="tname">TestLens 设置</div>
+    <div class="seg"><span>模型与权限</span><span class="on">AI 接入</span><span>高级</span></div>
+  </div>
+  <div class="s-body">
+    <div class="s-sect">MCP 服务（给 AI 测试代理调用）</div>
+    <div class="mrow">
+      <div class="info">
+        <div class="nm">本地 MCP 服务</div>
+        <div class="ds">只监听本机 127.0.0.1:11436，局域网内其他设备访问不到</div>
+      </div>
+      <div class="pstat pass"><svg viewBox="0 0 14 14" class="pass"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7.2l1.8 1.8 3.3-3.6"/></svg>运行中</div>
+      <span class="toggle"></span>
+    </div>
+    <div class="s-sect">stdio 启动命令（复制到客户端的 MCP 配置）</div>
+    <div class="codebox">
+      <span class="code">/Applications/TestLens.app/Contents/MacOS/testlens-mcp</span>
+      <span class="btn-s">复制配置</span>
+    </div>
+    <div class="s-sect">提供 9 个操作</div>
+    <div class="tooltags">
+      <span class="tool">testlens_status</span>
+      <span class="tool">testlens_judge</span>
+      <span class="tool">testlens_run_wait</span>
+      <span class="tool">testlens_run_get</span>
+      <span class="tool">testlens_run_cancel</span>
+      <span class="tool">testlens_history_list</span>
+      <span class="tool">testlens_report_get</span>
+      <span class="tool">testlens_models_list</span>
+      <span class="tool">testlens_models_download</span>
+    </div>
+    <div class="footnote">把上面的命令加进 Claude Desktop、Cursor 等客户端的 MCP 配置即可；AI 触发的判定会出现在「记录」里并带 AI 标记，素材与推理仍全部在本机完成。</div>
+  </div>
+</div>
+
+<!-- ===================== 5. 独立设置窗口 · 模型与权限 ===================== -->
+<div class="win settings" id="s5" style="display:none">
+  <div class="s-titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="tname">TestLens 设置</div>
+    <div class="seg"><span class="on">模型与权限</span><span>AI 接入</span><span>高级</span></div>
+  </div>
+  <div class="s-body">
+    <div class="s-sect">模型（参数均 ≤ 4B，全部在本机运行）</div>
+    <div class="mrow">
+      <div class="info">
+        <div class="nm">Qwen3-VL-4B
+          <span class="caps"><span class="cap">文字</span><span class="cap">图片</span><span class="cap">视频</span></span>
+        </div>
+        <div class="ds">视觉主力：截图、界面文字判定最强；音频经本机转写后输入</div>
+      </div>
+      <div class="pstat pass"><svg viewBox="0 0 14 14" class="pass"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7.2l1.8 1.8 3.3-3.6"/></svg>已就绪</div>
+    </div>
+    <div class="mrow">
+      <div class="info">
+        <div class="nm">LFM3-Omni-2B
+          <span class="caps"><span class="cap">文字</span><span class="cap">图片</span><span class="cap">音频</span><span class="cap">视频</span></span>
+        </div>
+        <div class="ds">全模态：直接听录音、看带声音的录屏</div>
+      </div>
+      <div class="pstat" style="color:var(--orange)">未下载 · 1.6 GB</div>
+      <span class="btn-s primary">下载</span>
+    </div>
+    <div class="mrow">
+      <div class="info">
+        <div class="nm">Qwen3.5-4B
+          <span class="caps"><span class="cap">文字</span><span class="cap">图片</span><span class="cap">视频</span></span>
+        </div>
+        <div class="ds">本地已有，推理快，备用</div>
+      </div>
+      <div class="pstat pass"><svg viewBox="0 0 14 14" class="pass"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7.2l1.8 1.8 3.3-3.6"/></svg>已就绪</div>
+    </div>
+
+    <div class="s-sect">权限</div>
+    <div class="prow">
+      <div class="info"><div class="nm">麦克风</div><div class="ds">录制测试证据音频</div></div>
+      <div class="pstat pass"><svg viewBox="0 0 14 14" class="pass"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7.2l1.8 1.8 3.3-3.6"/></svg>已授权</div>
+    </div>
+    <div class="prow">
+      <div class="info"><div class="nm">屏幕录制</div><div class="ds">截取被测软件画面、录屏</div></div>
+      <div class="pstat" style="color:var(--orange)">未授权</div>
+      <span class="btn-s">去开启</span>
+    </div>
+    <div class="prow">
+      <div class="info"><div class="nm">辅助功能</div><div class="ds">读取界面元素辅助定位（可选）</div></div>
+      <div class="pstat pass"><svg viewBox="0 0 14 14" class="pass"><circle cx="7" cy="7" r="5.5"/><path d="M4.5 7.2l1.8 1.8 3.3-3.6"/></svg>已授权</div>
+    </div>
+    <div class="footnote">权限只用于采集测试证据；素材与判定全部在本机处理，不上传。模型下载链接写在应用内置的 model_link.json 里。</div>
+  </div>
+</div>
+
+</div>
+<script>
+  const s = new URLSearchParams(location.search).get('screen');
+  if (s) {
+    document.body.classList.add('single');
+    const el = document.getElementById('s' + s);
+    if (el) el.classList.add('show');
+  }
+</script>
+</body>
+</html>

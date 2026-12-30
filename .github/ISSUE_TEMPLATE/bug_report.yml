@@ -1,0 +1,41 @@
+name: Bug report
+description: Something isn't working or a verdict is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did TestLens do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Expectation: ...
+        2. Evidence: image / audio / video (resolution, duration)
+        3. Model: qwen3-vl-4b / lfm3-omni-2b / qwen3.5-4b
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TestLens version
+      placeholder: "0.0.2"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: macOS version / chip / memory
+      placeholder: "macOS 14.x · M2 · 16 GB"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / runId
+      description: Tail of `~/Library/Logs/TestLens/engine.log` and the runId if available.
+      render: text

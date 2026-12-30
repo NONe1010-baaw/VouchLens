@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.png binary
+*.icns binary
+*.jpg binary
+*.jpeg binary
+*.mov binary
+*.mp4 binary
+*.wav binary
+*.gguf binary

@@ -1,0 +1,15 @@
+.build/
+build/
+.swiftpm/
+DerivedData/
+Tools/AppIcon.iconset/
+Tools/icon_1024.png
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/
+*.log
+*.part
+.env
+.venv/
+__pycache__/
