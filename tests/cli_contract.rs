@@ -8,6 +8,7 @@ fn help_and_usage_errors_have_stable_exit_codes() {
     assert_eq!(help.status.code(), Some(0), "help should exit 0");
     let text = String::from_utf8_lossy(&help.stdout);
     assert!(text.contains("vouchlens batch"));
+    assert!(text.contains("vouchlens watch"));
     assert!(text.contains("vouchlens consistency"));
     assert!(text.contains("vouchlens calibrate"));
     assert!(text.contains("pass（通过）"));
@@ -17,6 +18,15 @@ fn help_and_usage_errors_have_stable_exit_codes() {
 
     let run_without_expect = Command::new(bin()).args(["run", "--model", "qwen3-vl-4b"]).output().unwrap();
     assert_eq!(run_without_expect.status.code(), Some(vouchlens::EXIT_USAGE));
+
+    let watch_without_expect = Command::new(bin()).arg("watch").output().unwrap();
+    assert_eq!(watch_without_expect.status.code(), Some(vouchlens::EXIT_USAGE));
+
+    let watch_bad_frames = Command::new(bin()).args(["watch", "--expect", "x", "--frames", "1"]).output().unwrap();
+    assert_eq!(watch_bad_frames.status.code(), Some(vouchlens::EXIT_USAGE));
+
+    let watch_bad_target = Command::new(bin()).args(["watch", "--expect", "x", "--target", "screen", "--app", "Safari"]).output().unwrap();
+    assert_eq!(watch_bad_target.status.code(), Some(vouchlens::EXIT_USAGE));
 
     let consistency_bad_repeat = Command::new(bin()).args(["consistency", "--expect", "x", "--repeat", "1"]).output().unwrap();
     assert_eq!(consistency_bad_repeat.status.code(), Some(vouchlens::EXIT_USAGE));

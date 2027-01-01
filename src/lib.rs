@@ -20,8 +20,9 @@ pub mod calibration;
 pub mod validation;
 pub mod consistency;
 pub mod batch;
+pub mod monitor;
 
-pub const APP_VERSION: &str = "0.2.3";
+pub const APP_VERSION: &str = "0.3.0";
 pub const APP_NAME: &str = "VouchLens";
 pub const BUNDLE_ID: &str = "com.vouchlens.desktop";
 pub const CONTROL_PORT: u16 = 11436;

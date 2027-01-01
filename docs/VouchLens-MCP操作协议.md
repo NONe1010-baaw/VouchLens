@@ -94,7 +94,7 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 ## 6. 安全边界
 
 - 控制服务与 MCP HTTP 只监听 `127.0.0.1`，每次启动随机生成 32 字节令牌，Unix 权限 0600。
-- 不提供 shell、鼠标/键盘控制；证据文件只被读取并复制到数据目录 `attachments/`。
+- 不提供 shell、鼠标/键盘控制；证据文件只被读取并复制到数据目录 `attachments/`。MCP 工具不抓屏；「监视判定」流程只在桌面界面里抓屏（macOS 需要屏幕录制权限），抓到的帧保存在 `runs/<runId>/evidence/watch/`。
 - 不上传证据，无遥测；唯一出站请求是按 `Resources/model_link.json` 下载模型。
 
 ## 7. 客户端配置
@@ -118,7 +118,7 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 ## 8. 已知边界
 
 - 未实现 `notifications/progress` 与 `prompts`；用 `vouchlens_run_wait` / `vouchlens_run_get` 轮询。
-- `vouchlens_status` 不再返回权限字段（VouchLens 不申请麦克风、录屏、辅助功能权限）。
+- `vouchlens_status` 的 `permissions` 字段：`microphone`、`accessibility` 恒为 `not_required`；`screenRecording` 在 macOS 为 `required_for_monitor`（只有界面「监视判定」流程抓屏，MCP 工具不抓屏），Windows 为 `not_required`，Linux 为 `tool_dependent`（依赖 grim / import / scrot）。
 - 本机 ≤4B 模型适合抽检与基于证据的验收，不等于经过校准的准确率；详见 `bench/README.md`。
 
 参考规范：<https://modelcontextprotocol.io/specification/2026-07-28/changelog>

@@ -7,7 +7,7 @@ and VouchLens returns `pass` / `fail` / `uncertain` per checkpoint plus a report
 
 > The complete Chinese design document with every JSON schema and example lives in
 > [`VouchLens-MCP操作协议.md`](VouchLens-MCP操作协议.md). This page is a practical English
-> summary of what version 0.2.3 implements (Rust + Slint, macOS / Windows / Linux).
+> summary of what version 0.3.0 implements (Rust + Slint, macOS / Windows / Linux).
 
 ## Transports
 
@@ -100,8 +100,10 @@ unsupported protocol version.
 
 - Loopback only (`127.0.0.1`); every HTTP request requires the per-launch bearer token
   (32 random bytes, stored mode 0600, removed when the app quits).
-- No shell, no arbitrary mouse/keyboard control, no system permission prompts. Evidence
-  paths are only read and copied into the app's attachments directory.
+- No shell, no arbitrary mouse/keyboard control. Ordinary judging (attachments) needs no
+  OS permissions: evidence paths are only read and copied into the app's attachments
+  directory. Only the UI monitor flow captures the screen (on macOS it requires the
+  Screen Recording permission); MCP tools never capture the screen.
 - Nothing is uploaded anywhere; the only outbound requests are model downloads from the
   URLs in `Resources/model_link.json`.
 
@@ -123,8 +125,10 @@ Platform paths: macOS `/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`
 
 - `notifications/progress` and `prompts` are not implemented; poll with
   `vouchlens_run_wait` / `vouchlens_run_get`.
-- `vouchlens_status` does not include a `permissions` object: VouchLens requests no
-  microphone, screen-recording, or accessibility permissions on any platform.
+- `vouchlens_status` reports `permissions`: `microphone` and `accessibility` are always
+  `not_required`; `screenRecording` is `required_for_monitor` on macOS,
+  `not_required` on Windows and `tool_dependent` on Linux. Only the UI monitor flow
+  uses the screen; `vouchlens_judge` with `title` omitted lets the model summarize a title.
 
 ## Specification links
 

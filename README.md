@@ -10,11 +10,11 @@
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-**An offline, on-device visual acceptance judge for AI-built software.** Give VouchLens an expectation plus evidence (screenshots, audio, or screen recordings) and a local ≤4B multimodal model returns a per-checkpoint **pass / fail / uncertain** verdict with reasons, confidence, and a written report. It also ships an **MCP server**, so any MCP-capable AI client can call it as a tool.
+**An offline, on-device visual acceptance judge for AI-built software.** Give VouchLens an expectation plus evidence (screenshots, audio, or screen recordings) and a local ≤4B multimodal model returns a per-checkpoint **pass / fail / uncertain** verdict with reasons, confidence, and a written report. It can also **monitor the screen or a chosen app window**: a small omni model (LFM3-Omni-2B, 2.2B) watches the captured frames and writes an observation log, then the main model (Qwen3-VL-4B) judges once against the raw keyframes. It also ships an **MCP server**, so any MCP-capable AI client can call it as a tool.
 
 **Since v0.2 the project is a native Rust + Slint application: one codebase builds for macOS, Windows, and Linux with zero WebView and no Electron/Tauri runtime.** The desktop binary is ~11 MB; CLI and MCP bridge are ~2 MB each.
 
-[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.2.2 notes](docs/0.2.2-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
+[中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.3.0 notes (zh)](docs/0.3.0-任务交付说明.md) · [v0.2.3 notes (zh)](docs/0.2.3-任务交付说明.md) · [v0.2.2 notes](docs/0.2.2-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
 
 ![VouchLens main window (v0.2.2, native Rust + Slint UI)](docs/截图-0.2-主窗口.png)
 
@@ -50,10 +50,11 @@ Typical loop: agent changes code → captures a screenshot or records the flow �
 ## Features
 
 - **Reasoned verdicts:** each checkpoint carries a verdict, reason, evidence references, and confidence. Any failed checkpoint → overall fail; all pass → pass; otherwise → uncertain.
+- **Screen / window monitor flow (two phases):** click Start to capture the screen or a specific app window (default one frame every 5 s, capped at 8 frames / 60 s); on finish the engine loads LFM3-Omni-2B (2.2B) to write an observation log, then switches to Qwen3-VL-4B, which judges with the **raw keyframes**, the observation log (timeline only) and the expectation. The report embeds the original frames and keeps the observation log. One engine runs one model at a time (no back-and-forth switching); an empty title is summarized by the main model (existing titles are never overwritten).
 - **Images / audio / video:** images are resized to a configurable edge; video uses frame sampling or native input for capable models (LFM3-Omni-2B, up to 20 s, with audio); models without audio support can use local `whisper-cli` transcription.
 - **Model management:** [`Resources/model_link.json`](Resources/model_link.json) lists sizes and SHA-256 hashes; missing models can be downloaded from the UI or MCP with resume and multi-mirror fallback (Doubao CDN → ModelScope → HuggingFace).
 - **One shared database:** UI, CLI, and MCP runs all go into the same SQLite database and the same history view (AI-triggered runs carry an `AI` badge).
-- **No OS permissions required:** VouchLens never records the screen or microphone itself; it only reads evidence files you pass in.
+- **OS permissions:** ordinary judgement (image / audio / video attachments) **needs no OS permissions** and never touches the microphone. Only the monitor flow captures the screen: on **macOS allow VouchLens in System Settings → Privacy & Security → Screen Recording** (window listing/capture uses the same permission; a stable signing certificate keeps the grant across reinstalls, ad-hoc signing resets it); Windows captures the full screen via PowerShell with no extra permission; Linux needs `grim` (Wayland) or ImageMagick `import` / `scrot` (X11). **Per-window monitoring is macOS only**; Windows/Linux monitor the full screen.
 - **Batch + cross-validation:** CLI `batch` / MCP `vouchlens_judge_batch` run multiple checkpoints and evidence files (`--parallel 1-4`, default 1 to stay memory-safe); multi-model `require_all` or `escalate_on_disagreement` keeps disagreements honest.
 - **Calibration + consistency:** `vouchlens calibrate` fits a calibration map from labelled samples and records raw/calibrated confidence; `vouchlens consistency` repeats a judgement and reports agreement, entropy and unstable checkpoints.
 - **Explicit exit codes:** CLI `run`: `0=pass / 1=fail / 2=uncertain / 3=execution or config error / 64=usage error`.
@@ -117,6 +118,9 @@ target/release/vouchlens models          # list models and availability
 target/release/vouchlens status          # engine status
 target/release/vouchlens run --expect "A success toast appears" --image /tmp/a.png --model qwen3-vl-4b
 target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens watch --list-targets     # list the full screen and app windows
+target/release/vouchlens watch --app "Safari" --expect "Sidebar shows Test, History, Settings" --frames 6 --seconds 30
+target/release/vouchlens watch --expect "..." --frames 4 --interval-ms 3000 --json
 target/release/vouchlens batch --file batch.json --parallel 1 --json --out batch-result.json
 target/release/vouchlens consistency --expect "..." --image /tmp/a.png --repeat 3 --json
 target/release/vouchlens calibrate --input samples.jsonl --output calibration.json --report calib-report.json
@@ -161,17 +165,18 @@ Full schemas, error codes, and examples: [docs/mcp-protocol.en.md](docs/mcp-prot
 ## Architecture
 
 ```
-Evidence (image / audio / video)
+Expectation + evidence (image / audio / video) or a monitor target (screen / app window)
    │
+   ├─ monitor.rs             target list (macOS window list) · paced capture (macOS screencapture / Windows PowerShell / Linux grim·import·scrot)
    ├─ media.rs / whisper.rs  image resize · ffmpeg 16 kHz wav · video frames or native · whisper transcription
    ├─ catalog.rs / downloader.rs / engine.rs / llama.rs
    │                         model presets · model_link.json + SHA-256 downloader · llama-server lifecycle · client
    ├─ coordinator.rs / runner.rs / checkpoint.rs / prompts.rs / verdict.rs
-   │                         queue (1 running, 4 queued) · checkpoint split · execution · report writer
+   │                         queue (one engine, one model) · two-phase monitor flow · checkpoint split · auto title · execution · report writer
    ├─ mcp.rs / control.rs / tools.rs
    │                         MCP tool catalog · JSON-RPC dispatcher · local control server (127.0.0.1:11436)
-   ├─ ui/app.slint + main.rs Slint native desktop UI (Test / History / Settings)
-   ├─ bin/vouchlens.rs       `vouchlens` CLI
+   ├─ ui/app.slint + main.rs Slint native desktop UI (Monitor / History / Settings)
+   ├─ bin/vouchlens.rs       `vouchlens` CLI (run / watch / batch / consistency / calibrate)
    └─ bin/vouchlens-mcp.rs   `vouchlens-mcp` stdio ↔ HTTP bridge
 ```
 
@@ -179,14 +184,15 @@ Evidence (image / audio / video)
 | --- | --- |
 | `models.rs` / `store.rs` | Data models and SQLite `Store` (reads databases created by the old Swift version) |
 | `settings.rs` / `paths.rs` | Cross-platform settings/data paths, `~` expansion, executable lookup |
-| `catalog.rs` / `downloader.rs` | Model presets and the embedded `model_link.json` downloader (resume, mirrors, SHA-256) |
+| `catalog.rs` / `downloader.rs` | Model presets (`monitor_model()` omni <4B, `main_model()` primary) and the embedded `model_link.json` downloader (resume, mirrors, SHA-256) |
+| `monitor.rs` | Monitor targets (screen / app window), frame capture and paced collection into evidence |
 | `media.rs` / `whisper.rs` | Image resize, audio prep, video sampling/native input, whisper transcription |
 | `engine.rs` / `llama.rs` | llama-server process management (port 11435) and HTTP client |
-| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | Checkpoint split, prompts, execution, verdict parsing, report |
-| `coordinator.rs` | Queue, run state, cancellation, history; shared by UI, CLI, and MCP |
+| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | Checkpoint split, prompts (judge / observe / title), normal and two-phase monitor execution, auto title, verdict parsing, report |
+| `coordinator.rs` | Queue, run state and monitor phase (capturing / observing / judging / titling), stop-and-judge, cancellation, history |
 | `mcp.rs` / `control.rs` / `tools.rs` | 11 MCP tools, resources, HTTP control service, platform tool lookup |
 | `ui/app.slint` + `main.rs` | Slint three-page UI: Test / History / Settings |
-| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | CLI and MCP stdio bridge |
+| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | CLI (including `watch`) and MCP stdio bridge |
 
 ### Data locations
 
@@ -232,6 +238,7 @@ Each case's runId, verdict, reasons, and duration are written to `bench/results/
 ## Documentation
 
 - Index: [docs/README.md](docs/README.md)
+- [v0.3.0 notes (zh)](docs/0.3.0-任务交付说明.md) (monitor-flow refactor, auto title, local-time history fix)
 - [v0.2.3 task delivery notes](docs/0.2.3-任务交付说明.md) (354-case dataset, calibration, consistency, batch, exit codes, CI templates, Pytest/Playwright plugins, cross-validation)
 - [v0.2.2 release notes](docs/0.2.2-更新说明.md) (bundled runtime)
 - [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md)

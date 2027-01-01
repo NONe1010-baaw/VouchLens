@@ -47,6 +47,8 @@ pub struct TestCase {
     pub instruction: String,
     pub expectation: String,
     pub attachments: Vec<Attachment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
     #[serde(default)]
     pub checkpoints: Option<Vec<String>>,
     #[serde(rename = "createdAt")]
@@ -59,9 +61,15 @@ impl TestCase {
         let now = now_iso();
         Self {
             id: gen_id(), title: title.to_string(), instruction: instruction.to_string(),
-            expectation: expectation.to_string(), attachments, checkpoints: None,
+            expectation: expectation.to_string(), attachments, target: None, checkpoints: None,
             created_at: now.clone(), updated_at: now,
         }
+    }
+    /// 设置监视目标描述（全屏 / 程序窗口），空字符串视为未设置。
+    pub fn with_target(mut self, target: &str) -> Self {
+        let t = target.trim();
+        self.target = if t.is_empty() { None } else { Some(t.to_string()) };
+        self
     }
 }
 
@@ -119,6 +127,23 @@ impl EvidenceItem {
     }
 }
 
+/// 监视阶段信息：哪个模型、监视了什么、采集了多少帧、观察记录在哪。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct MonitorInfo {
+    #[serde(rename = "modelID")]
+    pub model_id: String,
+    #[serde(rename = "modelName")]
+    pub model_name: String,
+    pub target: String,
+    #[serde(rename = "frameCount")]
+    pub frame_count: usize,
+    #[serde(rename = "captureSec")]
+    pub capture_sec: f64,
+    #[serde(rename = "observationPath")]
+    pub observation_path: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TestRun {
@@ -145,6 +170,9 @@ pub struct TestRun {
     /// Present when the run used multi-model cross-validation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cross_validation: Option<CrossValidationSummary>,
+    /// Present when the run came from the screen/program monitor flow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitor: Option<MonitorInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -198,11 +226,21 @@ pub fn now_local_display() -> String {
     chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
+/// 把存储里的 UTC ISO8601 时间显示成本地时区的短格式（YYYY-MM-DD HH:MM）。
+/// 存储、MCP/CLI 输出保持原样（UTC）；只在界面显示时换算，避免把 UTC 当本地时间。
+pub fn display_local_short(iso: &str) -> String {
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(iso) {
+        return dt.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string();
+    }
+    let s = iso.trim();
+    if s.len() >= 16 && s.is_ascii() { s[..16].replace('T', " ") } else { s.to_string() }
+}
+
 impl Default for Attachment {
     fn default() -> Self { Self { id: String::new(), path: String::new(), kind: AttachmentKind::Image, note: String::new() } }
 }
 impl Default for TestCase {
-    fn default() -> Self { Self { id: String::new(), title: String::new(), instruction: String::new(), expectation: String::new(), attachments: Vec::new(), checkpoints: None, created_at: String::new(), updated_at: String::new() } }
+    fn default() -> Self { Self { id: String::new(), title: String::new(), instruction: String::new(), expectation: String::new(), attachments: Vec::new(), target: None, checkpoints: None, created_at: String::new(), updated_at: String::new() } }
 }
 impl Default for CheckpointVerdict {
     fn default() -> Self { Self { id: String::new(), name: String::new(), verdict: Verdict::Uncertain, reason: String::new(), evidence: Vec::new(), confidence: None, attempts: 1, raw: None, raw_confidence: None, confidence_calibrated: false } }
@@ -211,5 +249,38 @@ impl Default for EvidenceItem {
     fn default() -> Self { Self { id: String::new(), kind: String::new(), label: String::new(), time_sec: None, path: None, detail: None } }
 }
 impl Default for TestRun {
-    fn default() -> Self { Self { id: String::new(), case_id: String::new(), case_title: String::new(), model_id: String::new(), model_name: String::new(), started_at: String::new(), duration_sec: 0.0, overall: Verdict::Uncertain, checkpoints: Vec::new(), evidence: Vec::new(), report_path: None, source: None, client: None, cross_validation: None } }
+    fn default() -> Self { Self { id: String::new(), case_id: String::new(), case_title: String::new(), model_id: String::new(), model_name: String::new(), started_at: String::new(), duration_sec: 0.0, overall: Verdict::Uncertain, checkpoints: Vec::new(), evidence: Vec::new(), report_path: None, source: None, client: None, cross_validation: None, monitor: None } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_display_converts_utc_to_local_timezone() {
+        let iso = "2027-01-01T11:25:35Z";
+        let dt = chrono::DateTime::parse_from_rfc3339(iso).unwrap();
+        let expected = dt.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string();
+        assert_eq!(display_local_short(iso), expected);
+        // 带本地偏移的同一时刻应显示成同样的本地时间
+        let local_iso = dt.with_timezone(&chrono::Local).to_rfc3339();
+        assert_eq!(display_local_short(&local_iso), expected);
+        // 解析失败时回退为原样截断，不 panic
+        assert_eq!(display_local_short("2027-01-01T11:25:35"), "2027-01-01 11:25");
+        assert_eq!(display_local_short(""), "");
+    }
+
+    #[test]
+    fn test_case_target_is_optional_and_omitted_when_empty() {
+        let tc = TestCase::new("", "", "期望", Vec::new());
+        let v = serde_json::to_value(&tc).unwrap();
+        assert!(v.get("target").is_none());
+        let tc = tc.with_target("全屏（整个屏幕）");
+        assert_eq!(tc.target.as_deref(), Some("全屏（整个屏幕）"));
+        let back: TestCase = serde_json::from_value(serde_json::to_value(&tc).unwrap()).unwrap();
+        assert_eq!(back.target.as_deref(), Some("全屏（整个屏幕）"));
+        // 旧数据没有 target 字段也能解析
+        let old: TestCase = serde_json::from_str(r#"{"id":"c1","title":"t","expectation":"e"}"#).unwrap();
+        assert!(old.target.is_none());
+    }
 }

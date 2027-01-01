@@ -19,12 +19,13 @@ fn print_help() {
   vouchlens status                                 查看 11435 引擎状态
   vouchlens stop                                   停止 VouchLens 引擎进程
   vouchlens run --model <id> --expect "<期望>" [选项]
+  vouchlens watch --expect "<期望>" [--target screen|window] [--window-id <id>|--app "<程序>"] [选项]
   vouchlens batch --file <batch.json> [--parallel 1-4] [--json] [--out <结果.json>]
   vouchlens consistency --expect "<期望>" --repeat 2-10 [--min-agreement 0.8] [--json]
   vouchlens calibrate --input <评估结果.jsonl|json> --output <校准表.json> [--report <报告.json>] [--bins 10]
 
 run / consistency 通用选项：
-  --title "<标题>"  --instruction "<步骤>"  --checkpoint "<检查点>"（可多次，最多 12 个）
+  --title "<标题>"（run 留空时由模型自动总结）  --instruction "<步骤>"  --checkpoint "<检查点>"（可多次，最多 12 个）
   --image <路径>（可多次） --audio <路径>（可多次） --video <路径>（可多次）
   --calibration <校准表.json>       覆盖设置里的校准文件
   --verify-models <id,id>          多模型交叉验证的投票模型
@@ -32,7 +33,17 @@ run / consistency 通用选项：
   --escalate-model <id>            分歧时升级裁决的模型
   --json --quiet
 
-退出码（run）：
+watch（屏幕/程序监视判定，两阶段：监视模型 LFM3-Omni-2B 看画面 → 主力模型 Qwen3-VL-4B 判定）：
+  --expect "<期望>"                 必填；分行或编号会自动拆成检查点
+  --steps "<操作说明>"             可选  --title "<标题>"（默认留空，由模型自动总结）
+  --target screen|window           监视整个屏幕（默认）或指定程序窗口（window 仅 macOS）
+  --window-id <窗口编号> / --app "<程序名>"   选指定程序窗口（编号或程序名取自 --list-targets）
+  --list-targets                   列出当前可监视的全屏与窗口
+  --frames <2-20>  --seconds <10-600>  --interval-ms <1000-60000>
+                                   采集帧数上限、最长时长、抓帧间隔（默认取设置：8 帧 / 60 秒 / 5000 毫秒）
+  --json --quiet                   输出格式同 run（退出码同 run）
+
+退出码（run / watch）：
   0 = pass（通过）  1 = fail（不通过）  2 = uncertain（存疑）
   3 = 执行/配置错误  64 = 命令行用法错误
   batch 聚合退出码：有错误 3；否则有 fail 1；否则有 uncertain 2；否则 0。
@@ -41,6 +52,8 @@ run / consistency 通用选项：
 示例：
   vouchlens run --model qwen3-vl-4b --title "登录弹窗" --expect "界面上有登录按钮" --image shot.png
   vouchlens run --expect "按钮可见" --image shot.png --verify-models qwen3-vl-4b,lfm3-omni-2b --verify-policy require_all
+  vouchlens watch --list-targets
+  vouchlens watch --app "Safari浏览器" --expect "左侧边栏包含测试、记录、设置三个导航项" --frames 6 --seconds 30
 "#);
 }
 
@@ -50,6 +63,7 @@ fn main() {
     match cmd.as_str() {
         "models" => list_models(),
         "run" => run_command(&args[1..]),
+        "watch" => watch_command(&args[1..]),
         "batch" => batch_command(&args[1..]),
         "consistency" => consistency_command(&args[1..]),
         "calibrate" => calibrate_command(&args[1..]),
@@ -118,7 +132,7 @@ fn parse_case_args(args: &[String]) -> Result<CaseArgs, String> {
     let defaults = AppSettings::load();
     let mut out = CaseArgs {
         model_id: defaults.default_model_id.clone(),
-        title: "CLI 测试".to_string(),
+        title: String::new(),
         instruction: String::new(),
         expect: String::new(),
         checkpoints: Vec::new(),
@@ -217,6 +231,216 @@ fn run_command(args: &[String]) {
                 if let Some(cv) = &run.cross_validation {
                     println!("交叉验证：{}（投票模型一致：{}，升级裁决：{}）",
                              cv.mode, if cv.agreement { "是" } else { "否" }, if cv.escalated { "是" } else { "否" });
+                }
+                if let Some(rp) = &run.report_path { println!("报告：{}", rp); }
+            }
+            engine.stop();
+            exit(vouchlens::exit_code_for_verdict(run.overall));
+        }
+        Err(e) => {
+            eprintln!("失败：{}", e);
+            engine.stop();
+            exit(EXIT_ERROR);
+        }
+    }
+}
+
+struct WatchArgs {
+    title: String,
+    instruction: String,
+    expect: String,
+    checkpoints: Vec<String>,
+    calibration: Option<String>,
+    json: bool,
+    quiet: bool,
+    list_targets: bool,
+    target: Option<String>,
+    window_id: Option<u64>,
+    app: Option<String>,
+    frames: Option<usize>,
+    seconds: Option<f64>,
+    interval_ms: Option<u64>,
+}
+
+fn parse_watch_args(args: &[String]) -> Result<WatchArgs, String> {
+    let mut out = WatchArgs {
+        title: String::new(), instruction: String::new(), expect: String::new(), checkpoints: Vec::new(),
+        calibration: None, json: false, quiet: false, list_targets: false,
+        target: None, window_id: None, app: None, frames: None, seconds: None, interval_ms: None,
+    };
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        match a {
+            "--title" => out.title = take_value(args, &mut i, a)?,
+            "--instruction" | "--steps" => out.instruction = take_value(args, &mut i, a)?,
+            "--expect" => out.expect = take_value(args, &mut i, a)?,
+            "--checkpoint" => {
+                let c = take_value(args, &mut i, a)?.trim().to_string();
+                if !c.is_empty() { out.checkpoints.push(c); }
+            }
+            "--calibration" => out.calibration = Some(take_value(args, &mut i, a)?),
+            "--list-targets" => out.list_targets = true,
+            "--target" => out.target = Some(take_value(args, &mut i, a)?),
+            "--window-id" => {
+                let v = take_value(args, &mut i, a)?;
+                out.window_id = Some(v.parse::<u64>().map_err(|_| "--window-id 必须是非负整数".to_string())?);
+            }
+            "--app" => out.app = Some(take_value(args, &mut i, a)?),
+            "--frames" => {
+                let v = take_value(args, &mut i, a)?;
+                out.frames = Some(v.parse::<usize>().map_err(|_| "--frames 必须是整数".to_string())?);
+            }
+            "--seconds" => {
+                let v = take_value(args, &mut i, a)?;
+                out.seconds = Some(v.parse::<f64>().map_err(|_| "--seconds 必须是数字".to_string())?);
+            }
+            "--interval-ms" => {
+                let v = take_value(args, &mut i, a)?;
+                out.interval_ms = Some(v.parse::<u64>().map_err(|_| "--interval-ms 必须是整数".to_string())?);
+            }
+            "--json" => out.json = true,
+            "--quiet" => out.quiet = true,
+            other => return Err(format!("未知选项：{}", other)),
+        }
+        i += 1;
+    }
+    if out.list_targets { return Ok(out); }
+    if out.expect.trim().is_empty() { return Err("缺少 --expect".into()); }
+    if out.checkpoints.len() > vouchlens::checkpoint::MAX_CHECKPOINTS {
+        return Err(format!("--checkpoint 最多 {} 个", vouchlens::checkpoint::MAX_CHECKPOINTS));
+    }
+    if let Some(f) = out.frames {
+        if !(2..=20).contains(&f) { return Err("--frames 必须在 2..=20 之间".into()); }
+    }
+    if let Some(s) = out.seconds {
+        if !(10.0..=600.0).contains(&s) { return Err("--seconds 必须在 10..=600 之间".into()); }
+    }
+    if let Some(ms) = out.interval_ms {
+        if !(1000..=60000).contains(&ms) { return Err("--interval-ms 必须在 1000..=60000 之间".into()); }
+    }
+    if let Some(t) = &out.target {
+        if t != "screen" && t != "window" { return Err("--target 只能是 screen 或 window".into()); }
+    }
+    if out.target.as_deref() == Some("screen") && (out.window_id.is_some() || out.app.is_some()) {
+        return Err("--target screen 不能和 --window-id / --app 同时使用".into());
+    }
+    Ok(out)
+}
+
+fn print_targets(targets: &[vouchlens::monitor::MonitorTarget], json: bool) {
+    if json {
+        println!("{}", serde_json::to_string_pretty(targets).unwrap_or_default());
+        return;
+    }
+    println!("可监视的目标：");
+    for (i, t) in targets.iter().enumerate() {
+        let extra = match t.kind {
+            vouchlens::monitor::MonitorKind::Screen => String::new(),
+            vouchlens::monitor::MonitorKind::Window => format!("  [窗口编号 {}]", t.window_id),
+        };
+        println!("  {}  {}{}", i, t.label(), extra);
+    }
+    if targets.len() <= 1 {
+        println!("  （没有列出程序窗口：当前平台仅支持全屏，或没有屏幕录制权限）");
+    }
+}
+
+fn watch_command(args: &[String]) {
+    let wa = match parse_watch_args(args) {
+        Ok(a) => a,
+        Err(e) => { eprintln!("参数错误：{}", e); exit(EXIT_USAGE); }
+    };
+    let mut settings = AppSettings::load();
+    if wa.list_targets {
+        print_targets(&vouchlens::monitor::list_targets(), wa.json);
+        return;
+    }
+    let targets = vouchlens::monitor::list_targets();
+    let target = if let Some(id) = wa.window_id {
+        match targets.iter().find(|t| !t.is_screen() && t.window_id == id) {
+            Some(t) => t.clone(),
+            None => { eprintln!("找不到窗口编号 {}（窗口可能已关闭，用 --list-targets 查看）", id); exit(EXIT_USAGE); }
+        }
+    } else if let Some(name) = &wa.app {
+        let needle = name.trim().to_lowercase();
+        match targets.iter().find(|t| !t.is_screen() && (t.owner.to_lowercase().contains(&needle) || t.title.to_lowercase().contains(&needle))) {
+            Some(t) => t.clone(),
+            None => { eprintln!("找不到名字含「{}」的程序窗口（用 --list-targets 查看当前窗口）", name); exit(EXIT_USAGE); }
+        }
+    } else {
+        vouchlens::monitor::MonitorTarget::screen()
+    };
+    if !target.is_screen() && target.window_id == 0 {
+        eprintln!("目标窗口无效"); exit(EXIT_USAGE);
+    }
+    for p in [catalog::monitor_model(), catalog::main_model()] {
+        if !p.is_available(&settings) {
+            eprintln!("模型「{}」的文件还没下载完整（需要 {} 与 {}）", p.display_name, p.model_file, p.mmproj_file);
+            exit(EXIT_ERROR);
+        }
+    }
+    if let Some(p) = &wa.calibration {
+        if !std::path::Path::new(p).is_file() { eprintln!("校准文件不存在：{}", p); exit(EXIT_ERROR); }
+        settings.calibration_file = p.clone();
+    }
+    let mut options = match RunOptions::resolve(&settings, None) {
+        Ok(o) => o,
+        Err(e) => { eprintln!("配置错误：{}", e); exit(EXIT_ERROR); }
+    };
+    options.validation = None; // 监视判定固定两阶段单模型，不做多模型交叉验证
+
+    let frames = wa.frames.unwrap_or_else(|| settings.monitor_frame_limit());
+    let max_duration = match wa.seconds {
+        Some(s) => std::time::Duration::from_secs_f64(s),
+        None => settings.monitor_max_duration(),
+    };
+    let interval = match wa.interval_ms {
+        Some(ms) => std::time::Duration::from_millis(ms),
+        None => match wa.seconds {
+            // 指定了 --seconds 且未指定间隔：在时长内均匀采满 frames 帧
+            Some(s) => std::time::Duration::from_millis(((s * 1000.0) / frames.max(1) as f64).max(1000.0) as u64),
+            None => settings.monitor_interval(),
+        },
+    };
+    let req = runner::WatchRequest { target: target.clone(), interval, max_frames: frames, max_duration };
+
+    let mut tc = TestCase::new(&wa.title, &wa.instruction, &wa.expect, Vec::new()).with_target(&target.label());
+    if !wa.checkpoints.is_empty() { tc.checkpoints = Some(wa.checkpoints.clone()); }
+    let engine = EngineManager::new();
+    let run_id = gen_id();
+    let mut progress = |msg: &str| {
+        if !wa.quiet && !wa.json { eprintln!("▸ {}", msg); }
+    };
+    let mut stage = |st: runner::WatchStage| {
+        if !wa.quiet && !wa.json {
+            let name = match st {
+                runner::WatchStage::Capturing => "监视采集（不加载模型）",
+                runner::WatchStage::Observing => "监视模型观看画面整理观察记录",
+                runner::WatchStage::Judging => "主力模型判定",
+                runner::WatchStage::Titling => "总结标题",
+            };
+            eprintln!("── [阶段] {}", name);
+        }
+    };
+    match runner::run_watch_case(&settings, &engine, &tc, &req, &run_id, "cli", None, None, None, &mut progress, &mut stage, &options) {
+        Ok(run) => {
+            let _ = Store::open_default().save_run(&run);
+            if wa.json {
+                println!("{}", serde_json::to_string_pretty(&run).unwrap_or_default());
+            } else {
+                println!();
+                if let Some(m) = &run.monitor {
+                    println!("监视：{} · 目标 {} · {} 帧 · {:.1} 秒", m.model_name, m.target, m.frame_count, m.capture_sec);
+                }
+                println!("标题：{}", if run.case_title.trim().is_empty() { "（未命名）" } else { &run.case_title });
+                println!("总判定：{}  （判定模型 {}，总耗时 {:.1}s）", run.overall.display(), run.model_name, run.duration_sec);
+                for (idx, cp) in run.checkpoints.iter().enumerate() {
+                    let conf = cp.confidence.map(|c| format!(" {:.2}{}", c, if cp.confidence_calibrated { "（已校准）" } else { "" })).unwrap_or_default();
+                    let name: String = cp.name.chars().take(40).collect();
+                    println!("  {}. [{}{}] {}", idx + 1, cp.verdict.display(), conf, name);
+                    println!("     理由：{}", cp.reason);
+                    if !cp.evidence.is_empty() { println!("     证据：{}", cp.evidence.join("、")); }
                 }
                 if let Some(rp) = &run.report_path { println!("报告：{}", rp); }
             }
@@ -342,8 +566,9 @@ fn consistency_command(args: &[String]) {
     let engine = EngineManager::new();
     let store = Store::open_default();
     let mut runs: Vec<TestRun> = Vec::new();
+    let base_title = if ca.title.trim().is_empty() { "一致性检查".to_string() } else { ca.title.clone() };
     for n in 0..repeat {
-        let title = format!("{}（一致性 {}/{}）", ca.title, n + 1, repeat);
+        let title = format!("{}（一致性 {}/{}）", base_title, n + 1, repeat);
         let mut tc = TestCase::new(&title, &ca.instruction, &ca.expect, ca.attachments.clone());
         if !ca.checkpoints.is_empty() { tc.checkpoints = Some(ca.checkpoints.clone()); }
         let run_id = gen_id();

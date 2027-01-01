@@ -12,6 +12,7 @@ use vouchlens::control::ControlServer;
 use vouchlens::coordinator::Coordinator;
 use vouchlens::downloader;
 use vouchlens::models::*;
+use vouchlens::monitor::{self, MonitorTarget};
 use vouchlens::paths;
 use vouchlens::settings::AppSettings;
 use vouchlens::store::Store;
@@ -19,10 +20,11 @@ use vouchlens::store::Store;
 struct UiState {
     coord: Coordinator,
     settings: AppSettings,
-    selected_model: usize,
-    attachments: Vec<Attachment>,
+    targets: Vec<MonitorTarget>,
+    selected_target: usize,
     current_run: Option<String>,
     running: bool,
+    phase: String,
     bench_result: Option<TestRun>,
     history: Vec<TestRun>,
     history_selected: Option<usize>,
@@ -43,10 +45,9 @@ fn good_color() -> Color { Color::from_rgb_u8(34, 197, 94) }
 fn bad_color() -> Color { Color::from_rgb_u8(239, 68, 68) }
 fn accent_color() -> Color { Color::from_rgb_u8(59, 130, 246) }
 
+/// 界面显示统一走本地时区（存储与 MCP/CLI 输出仍是 UTC）。
 fn short_time(iso: &str) -> String {
-    if iso.len() >= 16 && iso.is_ascii() {
-        iso[..16].replace('T', " ")
-    } else { iso.to_string() }
+    vouchlens::models::display_local_short(iso)
 }
 
 fn human_size(bytes: u64) -> String {
@@ -56,26 +57,44 @@ fn human_size(bytes: u64) -> String {
     else { format!("{} B", bytes) }
 }
 
-fn update_model_selector(app: &AppWindow, st: &UiState) {
-    let preset = &PRESETS[st.selected_model % PRESETS.len()];
-    let avail = preset.is_available(&st.settings);
-    app.set_model_label(format!("模型：{}", preset.display_name).into());
-    app.set_model_ready(avail);
-    let hint = if avail {
-        format!("{} · {}", preset.params, preset.notes)
+fn models_ready(settings: &AppSettings) -> (bool, bool) {
+    (vouchlens::catalog::monitor_model().is_available(settings), vouchlens::catalog::main_model().is_available(settings))
+}
+
+/// 静态展示两段流程用到的模型：监视用全模态 <4B 模型，判定用主力模型。
+fn update_model_info(app: &AppWindow, st: &UiState) {
+    let omni = vouchlens::catalog::monitor_model();
+    let main = vouchlens::catalog::main_model();
+    let (omni_ok, main_ok) = models_ready(&st.settings);
+    app.set_model_label(format!("监视：{}（{} 全模态） · 判定：{}（主力）", omni.display_name, omni.params, main.display_name).into());
+    app.set_model_ready(omni_ok && main_ok);
+    let hint = if omni_ok && main_ok {
+        format!("点「开始监视」后由 {} 获取画面信息，结束监视后切到 {} 判定一次（单引擎、不反复切换）", omni.display_name, main.display_name)
     } else {
-        format!("模型文件未就绪：请到「设置 → 模型管理」下载，或在设置中确认模型根目录（{}）", st.settings.models_root)
+        let mut missing: Vec<String> = Vec::new();
+        if !omni_ok { missing.push(format!("{}（{}）", omni.display_name, omni.id)); }
+        if !main_ok { missing.push(format!("{}（{}）", main.display_name, main.id)); }
+        format!("缺少模型文件：{}。请到「设置 → 模型管理」下载，或在设置中确认模型根目录（{}）", missing.join("、"), st.settings.models_root)
     };
     app.set_model_hint(hint.into());
 }
 
-fn refresh_files_ui(app: &AppWindow, st: &UiState) {
-    let rows: Vec<FileRow> = st.attachments.iter().enumerate().map(|(i, a)| FileRow {
-        idx: i as i32,
-        label: a.file_name().into(),
-        kind: a.kind.display().into(),
+/// 刷新可监视目标列表：第一项是全屏，然后是屏幕上的程序窗口（仅 macOS）。
+fn refresh_targets_ui(app: &AppWindow, st: &mut UiState) {
+    let targets = monitor::list_targets();
+    let rows: Vec<TargetRow> = targets.iter().enumerate().map(|(i, t)| {
+        if t.is_screen() {
+            TargetRow { idx: i as i32, title: "全屏（整个屏幕）".into(), detail: "监视整个屏幕".into() }
+        } else {
+            let detail = if t.title.trim().is_empty() { format!("窗口 {}", t.window_id) } else { t.title.clone() };
+            TargetRow { idx: i as i32, title: t.owner.clone().into(), detail: detail.into() }
+        }
     }).collect();
-    app.set_files(ModelRc::new(VecModel::from(rows)));
+    let sel = st.selected_target.min(targets.len().saturating_sub(1));
+    st.selected_target = sel;
+    st.targets = targets;
+    app.set_targets(ModelRc::new(VecModel::from(rows)));
+    app.set_selected_target(sel as i32);
 }
 
 fn populate_result_ui(app: &AppWindow, run: &TestRun, progress: &str) {
@@ -86,7 +105,11 @@ fn populate_result_ui(app: &AppWindow, run: &TestRun, progress: &str) {
         Some(_) => " · 多模型交叉验证",
         None => "",
     };
-    let meta = format!("{} · {} · {:.1} 秒 · {}{}", run.model_name, src, run.duration_sec, short_time(&run.started_at), cv_tag);
+    let monitor_tag = match &run.monitor {
+        Some(m) => format!(" · 监视 {}（{} 帧）", m.model_name, m.frame_count),
+        None => String::new(),
+    };
+    let meta = format!("{} · {} · {:.1} 秒 · {}{}{}", run.model_name, src, run.duration_sec, short_time(&run.started_at), monitor_tag, cv_tag);
     let mut passed = 0; let mut failed = 0; let mut uncertain = 0;
     for c in &run.checkpoints {
         match c.verdict { Verdict::Pass => passed += 1, Verdict::Fail => failed += 1, Verdict::Uncertain => uncertain += 1 }
@@ -94,7 +117,6 @@ fn populate_result_ui(app: &AppWindow, run: &TestRun, progress: &str) {
     let mut headline = format!("{}（{}/{} 检查点通过）", run.overall.display(), passed, run.checkpoints.len());
     if failed > 0 { headline.push_str(&format!("；不通过 {} 项", failed)); }
     if uncertain > 0 { headline.push_str(&format!("；存疑 {} 项", uncertain)); }
-    if let Some(err) = run.report_path.as_ref().filter(|_| false) { headline.push_str(err); }
     app.set_result_title(title.into());
     app.set_result_meta(meta.into());
     app.set_result_verdict(run.overall.display().into());
@@ -236,18 +258,21 @@ fn fill_settings_fields(app: &AppWindow, st: &UiState) {
     app.set_set_verify_models(st.settings.cross_validation.models.join(",").into());
     app.set_set_verify_policy(st.settings.cross_validation.mode.as_str().into());
     app.set_set_escalate_model(st.settings.cross_validation.escalation_model.clone().unwrap_or_default().into());
+    app.set_set_monitor_interval(st.settings.monitor_interval_ms.to_string().into());
+    app.set_set_monitor_frames(st.settings.monitor_max_frames.to_string().into());
+    app.set_set_monitor_seconds(st.settings.monitor_max_seconds.to_string().into());
 }
 
 fn run_gui(coord: Coordinator, settings: AppSettings) {
     let app = AppWindow::new().expect("create window");
-    let selected_model = PRESETS.iter().position(|p| p.id == settings.default_model_id).unwrap_or(0);
     let state = Rc::new(RefCell::new(UiState {
         coord: coord.clone(),
         settings: settings.clone(),
-        selected_model,
-        attachments: Vec::new(),
+        targets: Vec::new(),
+        selected_target: 0,
         current_run: None,
         running: false,
+        phase: String::new(),
         bench_result: None,
         history: Vec::new(),
         history_selected: None,
@@ -258,13 +283,15 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
     app.set_ai_config(build_ai_config().into());
     {
         let mut st = state.borrow_mut();
-        update_model_selector(&app, &st);
-        refresh_files_ui(&app, &st);
+        update_model_info(&app, &st);
+        refresh_targets_ui(&app, &mut st);
         refresh_models_ui(&app, &st);
         fill_settings_fields(&app, &st);
         reload_history(&app, &mut st);
         app.set_engine_status("引擎：未启动（按需加载）".into());
         app.set_toast("".into());
+        app.set_start_label("开始监视".into());
+        app.set_start_enabled(false);
     }
     // 可选：直接以指定页启动（用于自动化截图 / 界面验收）
     if let Some(page) = std::env::var("VOUCHLENS_START_PAGE").ok().and_then(|v| v.parse::<i32>().ok()) {
@@ -291,36 +318,48 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
         }
     }
 
-    // 开始判定
+    // 开始监视 / 结束并判定（同一个主按钮）
     {
         let weak = app.as_weak();
         let state = state.clone();
         app.on_start_clicked(move || {
             let Some(app) = weak.upgrade() else { return; };
             let mut st = state.borrow_mut();
-            if st.current_run.is_some() { return; }
-            let expectation = app.get_expectation_text().trim().to_string();
-            if expectation.is_empty() { app.set_progress_text("请先填写期望结果".into()); return; }
-            let title = app.get_title_text().trim().to_string();
-            let steps = app.get_steps_text().trim().to_string();
-            let preset = &PRESETS[st.selected_model % PRESETS.len()];
-            if !preset.is_available(&st.settings) {
-                app.set_progress_text("当前模型文件未下载完整，请先到「设置 → 模型管理」下载".into());
+            if let Some(run_id) = st.current_run.clone() {
+                // 监视中：点主按钮 = 马上结束监视并进入观察/判定（不取消任务）
+                if st.phase == "capturing" {
+                    if st.coord.request_judge_now(&run_id) {
+                        app.set_progress_text("正在结束监视并准备判定…".into());
+                        app.set_start_enabled(false);
+                        app.set_start_label("判定中…".into());
+                    }
+                }
                 return;
             }
-            let tc = TestCase::new(
-                if title.is_empty() { "界面测试" } else { &title },
-                &steps, &expectation, st.attachments.clone(),
-            );
-            match st.coord.submit(tc, preset.id, "ui", None) {
+            let expectation = app.get_expectation_text().trim().to_string();
+            if expectation.is_empty() { app.set_progress_text("请先填写期望结果".into()); return; }
+            let steps = app.get_steps_text().trim().to_string();
+            let (omni_ok, main_ok) = models_ready(&st.settings);
+            if !(omni_ok && main_ok) {
+                app.set_progress_text("监视/判定模型文件未下载完整，请先到「设置 → 模型管理」下载".into());
+                return;
+            }
+            let idx = app.get_selected_target().max(0) as usize;
+            let target = st.targets.get(idx).cloned().unwrap_or_else(MonitorTarget::screen);
+            // 标题留空：判定后由模型自动总结
+            let tc = TestCase::new("", &steps, &expectation, Vec::new()).with_target(&target.label());
+            match st.coord.submit_watch(tc, target, "ui", None) {
                 Ok(run_id) => {
                     st.current_run = Some(run_id);
                     st.running = true;
+                    st.phase.clear();
                     st.history_selected = None;
+                    st.bench_result = None;
                     app.set_selected_history(-1);
                     app.set_running(true);
                     app.set_start_enabled(false);
-                    app.set_progress_text("已提交，等待判定…".into());
+                    app.set_start_label("准备监视…".into());
+                    app.set_progress_text("已提交，正在准备监视…".into());
                 }
                 Err(e) => { app.set_progress_text(format!("提交失败：{}", e).into()); }
             }
@@ -339,51 +378,30 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
             }
         });
     }
-    // 添加证据
+    // 刷新监视目标
     {
         let state = state.clone();
         let weak = app.as_weak();
-        app.on_add_evidence_clicked(move || {
-            let Some(app) = weak.upgrade() else { return; };
-            let picked = rfd::FileDialog::new()
-                .set_title("选择证据文件（图片 / 音频 / 视频）")
-                .add_filter("图片 / 音频 / 视频", &["png","jpg","jpeg","webp","bmp","gif","tif","tiff","heic","wav","mp3","m4a","aac","flac","ogg","opus","mp4","mov","mkv","webm","avi","m4v","flv"])
-                .pick_files();
-            if let Some(paths) = picked {
-                let mut st = state.borrow_mut();
-                for p in paths {
-                    let s = p.to_string_lossy().into_owned();
-                    let Some(kind) = AttachmentKind::from_ext(&s) else { continue; };
-                    if st.attachments.iter().any(|a| a.path == s) { continue; }
-                    st.attachments.push(Attachment::new(&s, kind));
-                }
-                refresh_files_ui(&app, &st);
-            }
-        });
-    }
-    // 移除证据
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_remove_evidence_clicked(move |idx| {
+        app.on_refresh_targets_clicked(move || {
             let Some(app) = weak.upgrade() else { return; };
             let mut st = state.borrow_mut();
+            if st.running || st.current_run.is_some() { return; }
+            refresh_targets_ui(&app, &mut st);
+        });
+    }
+    // 选择监视目标
+    {
+        let weak = app.as_weak();
+        let state = state.clone();
+        app.on_select_target_clicked(move |idx| {
+            let Some(app) = weak.upgrade() else { return; };
+            let mut st = state.borrow_mut();
+            if st.running || st.current_run.is_some() { return; }
             let i = idx.max(0) as usize;
-            if i < st.attachments.len() { st.attachments.remove(i); }
-            refresh_files_ui(&app, &st);
-        });
-    }
-    // 切换模型
-    {
-        let state = state.clone();
-        let weak = app.as_weak();
-        app.on_cycle_model_clicked(move || {
-            let Some(app) = weak.upgrade() else { return; };
-            let mut st = state.borrow_mut();
-            st.selected_model = (st.selected_model + 1) % PRESETS.len();
-            st.settings.default_model_id = PRESETS[st.selected_model].id.to_string();
-            let _ = st.coord.update_settings(st.settings.clone());
-            update_model_selector(&app, &st);
+            if i < st.targets.len() {
+                st.selected_target = i;
+                app.set_selected_target(i as i32);
+            }
         });
     }
     // 导航
@@ -396,6 +414,10 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
             app.set_current_page(page);
             match page {
                 0 => {
+                    if st.current_run.is_none() {
+                        refresh_targets_ui(&app, &mut st);
+                        update_model_info(&app, &st);
+                    }
                     if let Some(run) = st.bench_result.clone() {
                         let progress = app.get_progress_text();
                         populate_result_ui(&app, &run, &progress);
@@ -426,6 +448,8 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                     st.bench_result = None;
                     st.history_selected = None;
                     st.current_run = None;
+                    st.running = false;
+                    st.phase.clear();
                     app.set_running(false);
                     app.set_selected_history(-1);
                     app.set_result_empty(true);
@@ -435,6 +459,7 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                     app.set_result_headline("".into());
                     app.set_report_path("".into());
                     app.set_progress_text("".into());
+                    app.set_start_label("开始监视".into());
                     app.set_checkpoints(ModelRc::new(VecModel::from(Vec::<CpRow>::new())));
                     app.set_evidence(ModelRc::new(VecModel::from(Vec::<EvRow>::new())));
                     reload_history(&app, &mut st);
@@ -483,7 +508,7 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
     {
         let state = state.clone();
         let weak = app.as_weak();
-        app.on_save_settings_clicked(move |engine, ffmpeg, models_root, whisper, calibration, parallel, verify_models, verify_policy, escalate_model| {
+        app.on_save_settings_clicked(move |engine, ffmpeg, models_root, whisper, calibration, parallel, verify_models, verify_policy, escalate_model, monitor_interval, monitor_frames, monitor_seconds| {
             let Some(app) = weak.upgrade() else { return; };
             let mut st = state.borrow_mut();
             if models_root.trim().is_empty() {
@@ -493,6 +518,18 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
             let parallel_n: u16 = match parallel.trim().parse::<u16>() {
                 Ok(n) if (1..=4).contains(&n) => n,
                 _ => { app.set_toast("批量并发槽位必须是 1 到 4 的整数".into()); return; }
+            };
+            let monitor_interval_ms: u64 = match monitor_interval.trim().parse::<u64>() {
+                Ok(n) if (1000..=60000).contains(&n) => n,
+                _ => { app.set_toast("监视抓帧间隔必须是 1000 到 60000 的整数（毫秒）".into()); return; }
+            };
+            let monitor_max_frames: usize = match monitor_frames.trim().parse::<usize>() {
+                Ok(n) if (2..=20).contains(&n) => n,
+                _ => { app.set_toast("监视最多采集帧数必须是 2 到 20 的整数".into()); return; }
+            };
+            let monitor_max_seconds: u64 = match monitor_seconds.trim().parse::<u64>() {
+                Ok(n) if (10..=600).contains(&n) => n,
+                _ => { app.set_toast("监视最长时长必须是 10 到 600 的整数（秒）".into()); return; }
             };
             let cal = calibration.trim().to_string();
             if !cal.is_empty() && !paths::expand(&cal).is_file() {
@@ -537,10 +574,13 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
             st.settings.calibration_file = cal;
             st.settings.model_parallel = parallel_n;
             st.settings.cross_validation = cross_validation;
+            st.settings.monitor_interval_ms = monitor_interval_ms;
+            st.settings.monitor_max_frames = monitor_max_frames;
+            st.settings.monitor_max_seconds = monitor_max_seconds;
             match st.coord.update_settings(st.settings.clone()) {
                 Ok(_) => {
                     app.set_toast("设置已保存".into());
-                    update_model_selector(&app, &st);
+                    update_model_info(&app, &st);
                     refresh_models_ui(&app, &st);
                     st.last_engine_check = Instant::now() - Duration::from_secs(10);
                 }
@@ -575,6 +615,7 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                     if terminal {
                         st.current_run = None;
                         st.running = false;
+                        st.phase.clear();
                         match live.status.as_str() {
                             "completed" => {
                                 let run = live.result.clone().or_else(|| st.coord.get_run(&run_id));
@@ -600,20 +641,37 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                         reload_history(&app, &mut st);
                     } else {
                         st.running = true;
+                        // 已点「结束并判定」但后台还没切阶段时，不把按钮弹回「结束并判定」
+                        st.phase = if live.phase == "capturing" && !live.stop_available { "stopping".into() } else { live.phase.clone() };
                         app.set_progress_text(live.progress.into());
                     }
                 } else {
                     st.current_run = None;
                     st.running = false;
+                    st.phase.clear();
                 }
             }
 
             // 2) 按钮状态
             let exp_ok = !app.get_expectation_text().trim().is_empty();
-            let preset = &PRESETS[st.selected_model % PRESETS.len()];
-            let ready = preset.is_available(&st.settings);
-            app.set_running(st.running || st.current_run.is_some());
-            app.set_start_enabled(exp_ok && ready && st.current_run.is_none());
+            let (omni_ok, main_ok) = models_ready(&st.settings);
+            let busy = st.running || st.current_run.is_some();
+            app.set_running(busy);
+            if st.current_run.is_some() {
+                if st.phase == "capturing" {
+                    app.set_monitoring(true);
+                    app.set_start_label("结束并判定".into());
+                    app.set_start_enabled(true);
+                } else {
+                    app.set_monitoring(false);
+                    app.set_start_label("判定中…".into());
+                    app.set_start_enabled(false);
+                }
+            } else {
+                app.set_monitoring(false);
+                app.set_start_label("开始监视".into());
+                app.set_start_enabled(exp_ok && omni_ok && main_ok);
+            }
 
             // 3) 引擎状态（每 2 秒）
             if st.last_engine_check.elapsed() >= Duration::from_secs(2) {
@@ -652,7 +710,7 @@ fn run_gui(coord: Coordinator, settings: AppSettings) {
                         }
                     }
                     st.download_was_active = None;
-                    update_model_selector(&app, &st);
+                    update_model_info(&app, &st);
                 } else if active_now.is_some() {
                     st.download_was_active = active_now.clone();
                 }

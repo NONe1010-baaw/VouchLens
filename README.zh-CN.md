@@ -10,11 +10,11 @@
 ![MCP server](https://img.shields.io/badge/MCP-server-0f766e)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-**面向 AI 软件的本机离线视觉验收判定器。** 给 VouchLens 一个期望结果加上证据（截图 / 录音 / 录屏），本机 ≤4B 多模态模型逐检查点给出 **通过 / 不通过 / 存疑** 的判定、理由、置信度与书面报告；内置 **MCP 服务器**，任何支持 MCP 的 AI 客户端都能把它当工具调用。
+**面向 AI 软件的本机离线视觉验收判定器。** 给 VouchLens 一个期望结果加上证据（截图 / 录音 / 录屏），本机 ≤4B 多模态模型逐检查点给出 **通过 / 不通过 / 存疑** 的判定、理由、置信度与书面报告；也可以让它**直接监视屏幕或指定程序窗口**：先用全模态小模型（LFM3-Omni-2B，2.2B）看画面产出观察记录，结束时切到主力模型（Qwen3-VL-4B）结合原始关键帧判定一次。内置 **MCP 服务器**，任何支持 MCP 的 AI 客户端都能把它当工具调用。
 
 **v0.2 起全面迁移到 Rust + Slint 原生实现：同一套代码编译到 macOS、Windows、Linux，零 WebView、无 Electron/Tauri 运行时。** 桌面端体积约 11 MB，CLI 与 MCP 桥各约 2 MB。
 
-[English](README.md) · [更新记录](CHANGELOG.md) · [0.2.3 任务交付说明](docs/0.2.3-任务交付说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
+[English](README.md) · [更新记录](CHANGELOG.md) · [0.3.0 更新说明](docs/0.3.0-任务交付说明.md) · [0.2.3 任务交付说明](docs/0.2.3-任务交付说明.md) · [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md) · [基准评测](bench/README.md)
 
 ![VouchLens 主窗口（v0.2.2，Rust + Slint 原生界面）](docs/截图-0.2-主窗口.png)
 
@@ -50,10 +50,11 @@ VouchLens 不点鼠标、不敲键盘、不驱动你的应用。它是流程末�
 ## 能力
 
 - **带理由的判定**：每个检查点带判定、理由、依据与置信度；任一检查点不通过 → 总判定不通过，全部通过 → 通过，其余 → 存疑。
+- **监视屏幕 / 指定程序判定（两阶段）**：界面点「开始监视」后按间隔（默认 5 秒一帧，上限默认 8 帧 / 60 秒）抓取屏幕或某个程序窗口的画面；结束时切到全模态小模型（LFM3-Omni-2B，2.2B）生成观察记录，再切到主力模型（Qwen3-VL-4B）把**原始关键帧图片**、观察记录（仅作时间线补充）和期望结果一起判定，报告内嵌原图并保留观察记录。单引擎同一时间只加载一个模型，不反复切换；标题留空时由主力模型顺手总结（已有标题不覆盖）。
 - **图片 / 音频 / 视频**：图片按可配置长边缩放；视频走抽帧，或对支持的模型（LFM3-Omni-2B，≤20 秒）原生直喂（含声音）；模型不能直听音频时可用 `whisper-cli` 转写。
 - **模型管理**：模型清单在 [`Resources/model_link.json`](Resources/model_link.json) 里写清字节数与 SHA-256；启动时自检，缺失可在设置页或 MCP 一键下载，支持断点续传与多源回退（豆包 CDN → ModelScope → HuggingFace）。
 - **人和 Agent 同一个库**：界面手动跑的和 MCP / CLI 跑的判定进同一个 SQLite 库、同一个记录页（AI 触发的带 `AI` 徽标）；记录页「清空记录」可一次清空本地数据库、报告与附件副本。
-- **零系统权限要求**：VouchLens 自己不做录屏、不占麦克风，只读你传进来的证据文件。
+- **系统权限**：普通判定（截图 / 录音 / 录屏附件）**不需要任何系统权限**，只读你传进来的证据文件，不占麦克风。只有「监视判定」流程需要抓屏：**macOS 需要在「系统设置 → 隐私与安全性 → 屏幕录制」里允许 VouchLens**（窗口列表与窗口抓取同样依赖该权限；用固定签名证书重装后权限保持，ad-hoc 重装会失效需重新授权）；Windows 全屏抓取走 PowerShell 无需额外权限；Linux 需要装 `grim`（Wayland）或 ImageMagick `import` / `scrot`（X11）之一。**指定程序窗口监视仅 macOS 支持**，Windows / Linux 只能监视全屏。
 - **批量与交叉验证**：CLI `batch` / MCP `vouchlens_judge_batch` 支持多检查点、多证据批量裁决（`--parallel 1-4`，默认 1 守内存）；多模型 `require_all` 或分歧升级 `escalate_on_disagreement`，分歧不会被藏成二值。
 - **置信度校准与稳定性**：`vouchlens calibrate` 用标注样本拟合校准表，运行时检查点带原始/校准后置信度；`vouchlens consistency` 重复裁决给出一致率、熵与不稳定检查点。
 - **明确的退出码**：CLI `run` 退出码 `0=pass / 1=fail / 2=uncertain / 3=执行或配置错误 / 64=用法错误`。
@@ -117,6 +118,9 @@ target/release/vouchlens models          # 列出模型及是否就绪
 target/release/vouchlens status          # 引擎状态
 target/release/vouchlens run --expect "界面出现保存成功提示" --image /tmp/a.png --model qwen3-vl-4b
 target/release/vouchlens run --expect "..." --audio /tmp/a.wav --model lfm3-omni-2b --json
+target/release/vouchlens watch --list-targets                  # 列出可监视的全屏与程序窗口
+target/release/vouchlens watch --app "Safari浏览器" --expect "左侧边栏包含测试、记录、设置三个导航项" --frames 6 --seconds 30
+target/release/vouchlens watch --expect "..." --frames 4 --interval-ms 3000 --json
 target/release/vouchlens batch --file batch.json --parallel 1 --json --out batch-result.json
 target/release/vouchlens consistency --expect "..." --image /tmp/a.png --repeat 3 --json
 target/release/vouchlens calibrate --input samples.jsonl --output calibration.json --report calib-report.json
@@ -161,32 +165,34 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 ## 结构
 
 ```
-证据（图片 / 音频 / 视频）
+期望结果 + 证据（图片 / 音频 / 视频）或监视目标（屏幕 / 程序窗口）
    │
+   ├─ monitor.rs             监视目标枚举（macOS 窗口列表）· 按节奏抓帧（macOS screencapture / Windows PowerShell / Linux grim·import·scrot）
    ├─ media.rs / whisper.rs  图片缩放 · ffmpeg 转 16kHz wav · 视频抽帧或直喂 · whisper 转写
    ├─ catalog.rs / downloader.rs / engine.rs / llama.rs
-   │                         模型预设 · model_link.json + SHA-256 下载 · llama-server 生命周期 · 判定解析
+   │                         模型预设（监视 <4B 全模态 / 判定主力）· 下载 · llama-server 生命周期 · 判定解析
    ├─ coordinator.rs / runner.rs / checkpoint.rs / prompts.rs / verdict.rs
-   │                         任务队列（并发 1，排队 4）· 检查点拆分 · 判定执行 · 报告生成
+   │                         任务队列（单引擎单模型）· 监视两阶段流程 · 检查点拆分 · 自动标题 · 判定执行 · 报告生成
    ├─ mcp.rs / control.rs / tools.rs
    │                         MCP 工具目录 · JSON-RPC 调度 · 本机控制服务（127.0.0.1:11436）
-   ├─ ui/app.slint + main.rs Slint 原生桌面界面（测试 / 记录 / 设置）
-   ├─ bin/vouchlens.rs      `vouchlens` 命令行
+   ├─ ui/app.slint + main.rs Slint 原生桌面界面（监视判定 / 记录 / 设置）
+   ├─ bin/vouchlens.rs      `vouchlens` 命令行（run / watch / batch / consistency / calibrate）
    └─ bin/vouchlens-mcp.rs  `vouchlens-mcp` stdio ↔ HTTP 桥
 ```
 
 | 模块 | 职责 |
 | --- | --- |
-| `models.rs` / `store.rs` | 数据模型、SQLite `Store`（兼容旧 Swift 版数据库结构） |
-| `settings.rs` / `paths.rs` | 跨平台设置与数据目录、`~` 展开、平台可执行文件查找 |
-| `catalog.rs` / `downloader.rs` | 模型预设、内嵌 `model_link.json` 下载器（断点续传、多源回退、SHA-256 校验） |
+| `models.rs` / `store.rs` | 数据模型、SQLite `Store`（兼容旧 Swift 版数据库结构）、界面本地时区显示 |
+| `settings.rs` / `paths.rs` | 跨平台设置（含监视间隔 / 帧数 / 时长上限）与数据目录、`~` 展开、平台可执行文件查找 |
+| `catalog.rs` / `downloader.rs` | 模型预设（`monitor_model()` 全模态 <4B、`main_model()` 主力）、内嵌 `model_link.json` 下载器 |
+| `monitor.rs` | 监视目标列表（全屏 / 程序窗口）、抓帧、按间隔采集并保存原始帧证据 |
 | `media.rs` / `whisper.rs` | 图片缩放、音频处理、视频抽帧 / 直喂、whisper 转写 |
-| `engine.rs` / `llama.rs` | llama-server 进程管理（独立端口 11435）、HTTP 客户端 |
-| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | 检查点拆分、提示词、判定执行、模型输出解析与报告生成 |
-| `coordinator.rs` | 队列、运行状态、取消、历史查询，供界面 / CLI / MCP 共享 |
+| `engine.rs` / `llama.rs` | llama-server 进程管理（独立端口 11435，切模型时停旧启新）、HTTP 客户端 |
+| `runner.rs` / `checkpoint.rs` / `prompts.rs` / `verdict.rs` | 检查点拆分、提示词（判定 / 观察 / 标题）、普通判定与两阶段监视判定、自动标题、报告生成 |
+| `coordinator.rs` | 队列、运行阶段（capturing / observing / judging / titling）、「结束并判定」、取消、历史查询 |
 | `mcp.rs` / `control.rs` / `tools.rs` | 11 个 MCP 工具、资源、HTTP 控制服务、跨平台工具定位 |
-| `ui/app.slint` + `main.rs` | Slint 三页界面：测试 / 记录 / 设置 |
-| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | 命令行与 MCP stdio 桥 |
+| `ui/app.slint` + `main.rs` | Slint 三页界面：监视判定 / 记录 / 设置 |
+| `bin/vouchlens.rs` / `bin/vouchlens-mcp.rs` | 命令行（含 `watch`）与 MCP stdio 桥 |
 
 ### 数据位置
 
@@ -202,6 +208,7 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 ## 已知边界
 
 - 普通判定每台机器同时只做一个（排队 4 个，第 6 个并发请求返回 `queue_full`）；批量判定独占执行（一次一批，最多 128 例），可用 `parallel 1-4` 并发槽位，内存小于 4GB 建议保持 1。
+- **监视判定**：引擎同一时间只能加载一个模型（单端口 11435），所以流程是「采集画面（不加载模型）→ 加载 LFM3-Omni-2B 看画面出观察记录 → 停旧启新切到 Qwen3-VL-4B 判一次」，不会反复切换；想并行需要双引擎双端口（约多占 5.5 GB 内存），暂不采用。抓帧节奏默认 5 秒一帧（不要按秒轮询，小模型单次看图是秒级推理）；最多采 8 帧 / 60 秒（设置页可调 2–20 帧、10–600 秒）。送给主力模型的关键帧最多 6 张（均匀取含首尾），所有采集帧都保留为证据；观察记录只作时间线/内容索引补充，判定以原始画面为准。指定程序窗口监视仅 macOS 支持，Windows / Linux 只有全屏兜底。
 - 本机 4B 模型适合抽检和基于证据的验收，**不是**大规模 CI 门禁；单次判定从几秒到几十秒不等，取决于证据规模与模型。
 - 视频里的声音需要原生可听的模型（`lfm3-omni-2b`），其他模型要配好本机 `whisper-cli` 转写。
 - MCP 的 `notifications/progress` 与 `prompts` 未实现，判定中用 `vouchlens_run_wait` / `vouchlens_run_get` 轮询。
@@ -232,6 +239,7 @@ python3 bench/run_dataset.py --model qwen3-vl-4b       # 有模型后跑真实�
 ## 文档
 
 - 索引：[docs/README.md](docs/README.md)
+- [0.3.0 更新说明](docs/0.3.0-任务交付说明.md)（监视判定两阶段流程、自动标题、历史时间本地显示修复）
 - [0.2.3 任务交付说明](docs/0.2.3-任务交付说明.md)（Rust + Slint 三平台原生版、记录清空、界面与素材更新）
 - [MCP 操作协议](docs/VouchLens-MCP操作协议.md) · [MCP 英文参考](docs/mcp-protocol.en.md)
 - [基准评测](bench/README.md) · [发布与曝光清单](docs/launch-checklist.md)

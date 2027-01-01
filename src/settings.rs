@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::time::Duration;
 
 fn d_engine() -> String { "llama-server".into() }
 fn d_port() -> u16 { 11435 }
@@ -13,6 +14,9 @@ fn d_whisper_bin() -> String { "whisper-cli".into() }
 fn d_whisper_model() -> String { "~/models/asr/whisper/ggml-large-v3-turbo.bin".into() }
 fn d_ffmpeg() -> String { "ffmpeg".into() }
 fn d_model_parallel() -> u16 { 1 }
+fn d_monitor_interval_ms() -> u64 { 5000 }
+fn d_monitor_max_frames() -> usize { 8 }
+fn d_monitor_max_seconds() -> u64 { 60 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -50,6 +54,15 @@ pub struct AppSettings {
     /// Default multi-model cross-validation policy (CLI/MCP can override per request).
     #[serde(rename = "crossValidation")]
     pub cross_validation: crate::validation::ValidationPolicy,
+    /// 监视阶段抓帧间隔（毫秒）。不要按秒轮询：小模型看图是秒级推理，5 秒一帧足够。
+    #[serde(rename = "monitorIntervalMs")]
+    pub monitor_interval_ms: u64,
+    /// 监视阶段最多采集帧数。
+    #[serde(rename = "monitorMaxFrames")]
+    pub monitor_max_frames: usize,
+    /// 监视阶段最长时长（秒）；到点自动结束进入判定。
+    #[serde(rename = "monitorMaxSeconds")]
+    pub monitor_max_seconds: u64,
 }
 impl Default for AppSettings {
     fn default() -> Self {
@@ -60,10 +73,18 @@ impl Default for AppSettings {
             whisper_model: d_whisper_model(), ffmpeg_path: d_ffmpeg(), temperature: 0.0, mcp_enabled: true,
             calibration_file: String::new(), model_parallel: d_model_parallel(),
             cross_validation: crate::validation::ValidationPolicy::default(),
+            monitor_interval_ms: d_monitor_interval_ms(), monitor_max_frames: d_monitor_max_frames(),
+            monitor_max_seconds: d_monitor_max_seconds(),
         }
     }
 }
 impl AppSettings {
+    /// 监视抓帧间隔，限制在 1–60 秒。
+    pub fn monitor_interval(&self) -> Duration { Duration::from_millis(self.monitor_interval_ms.clamp(1000, 60000)) }
+    /// 监视最多采集帧数，限制在 2–20。
+    pub fn monitor_frame_limit(&self) -> usize { self.monitor_max_frames.clamp(2, 20) }
+    /// 监视最长时长，限制在 10–600 秒。
+    pub fn monitor_max_duration(&self) -> Duration { Duration::from_secs(self.monitor_max_seconds.clamp(10, 600)) }
     pub fn load() -> Self {
         let p = crate::paths::settings_file();
         std::fs::read_to_string(&p).ok()

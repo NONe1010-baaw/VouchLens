@@ -34,8 +34,11 @@ xattr -cr "$APP"
 echo "▸ 签名"
 SIGN_ID="${SIGN_ID:-}"
 if [ -z "$SIGN_ID" ]; then
+  # 优先用固定的本地开发证书（重装后 TCC 屏幕录制权限不会失效）；都没有才退回 ad-hoc
   if security find-certificate -c "VouchLens Dev" >/dev/null 2>&1; then
     SIGN_ID="VouchLens Dev"
+  elif security find-certificate -c "StockMac Local Code Signing" >/dev/null 2>&1; then
+    SIGN_ID="StockMac Local Code Signing"
   else
     SIGN_ID="-"
   fi

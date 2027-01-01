@@ -2,7 +2,8 @@ use crate::catalog;
 use crate::engine::EngineManager;
 use crate::models::*;
 use crate::batch;
-use crate::runner::{self, RunOptions};
+use crate::monitor::MonitorTarget;
+use crate::runner::{self, RunOptions, WatchRequest, WatchStage};
 use crate::settings::AppSettings;
 use crate::validation::ValidationPolicy;
 use crate::store::Store;
@@ -23,6 +24,16 @@ pub struct LiveRun {
     pub case_title: String,
     pub model_id: String,
     pub started_at: String,
+    /// 监视判定阶段：capturing / observing / judging / titling（普通判定为空）。
+    pub phase: String,
+    /// 采集画面阶段是否显示「结束并判定」。
+    pub stop_available: bool,
+}
+
+/// 队列里的任务类型：普通（附件）判定，或屏幕/程序监视判定。
+enum JobKind {
+    Judge,
+    Watch(WatchRequest),
 }
 
 struct Job {
@@ -32,6 +43,7 @@ struct Job {
     source: String,
     client: Option<String>,
     validation: Option<ValidationPolicy>,
+    kind: JobKind,
 }
 
 struct QueueState {
@@ -49,6 +61,8 @@ struct Inner {
     cv: Condvar,
     live: Mutex<HashMap<String, LiveRun>>,
     cancel_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// 监视任务：用户点「结束并判定」时置位的标志（只结束采集，不算取消）。
+    stop_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
     worker: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
@@ -67,6 +81,7 @@ impl Coordinator {
             cv: Condvar::new(),
             live: Mutex::new(HashMap::new()),
             cancel_flags: Mutex::new(HashMap::new()),
+            stop_flags: Mutex::new(HashMap::new()),
             worker: Mutex::new(None),
         });
         let coord = Self { inner };
@@ -110,15 +125,72 @@ impl Coordinator {
         q.jobs.push_back(Job {
             run_id: run_id.clone(), case: case.clone(), model_id: model_id.to_string(),
             source: source.to_string(), client: client.map(String::from), validation,
+            kind: JobKind::Judge,
         });
         self.inner.live.lock().unwrap().insert(run_id.clone(), LiveRun {
             run_id: run_id.clone(), status: "queued".into(), progress: "排队中…".into(),
             result: None, error: None, case_title: case.title.clone(), model_id: model_id.to_string(),
-            started_at: now_iso(),
+            started_at: now_iso(), phase: String::new(), stop_available: false,
         });
         self.inner.cancel_flags.lock().unwrap().insert(run_id.clone(), Arc::new(AtomicBool::new(false)));
         self.inner.cv.notify_all();
         Ok(run_id)
+    }
+
+    /// 提交一次「监视屏幕/指定程序 → 全模态小模型（<4B）获取信息 → 主力模型判定」任务。
+    /// 单引擎单模型：监视阶段不加载模型，采集结束后先加载监视模型，再切到主力模型判定一次。
+    pub fn submit_watch(&self, case: TestCase, target: MonitorTarget, source: &str, client: Option<&str>) -> Result<String, String> {
+        let s = self.settings();
+        let omni = catalog::monitor_model();
+        let main = catalog::main_model();
+        for p in [omni, main] {
+            if !p.is_available(&s) {
+                return Err(format!("模型「{}」的文件还没下载完整（需要 {} 与 {}）", p.display_name, p.model_file, p.mmproj_file));
+            }
+        }
+        let run_id = gen_id();
+        let req = WatchRequest {
+            target,
+            interval: s.monitor_interval(),
+            max_frames: s.monitor_frame_limit(),
+            max_duration: s.monitor_max_duration(),
+        };
+        let mut q = self.inner.queue.lock().unwrap();
+        if q.shutdown { return Err("应用正在退出".into()); }
+        if q.batch_active { return Err("batch_in_progress：批量判定进行中，请稍后再试".into()); }
+        if q.active.is_some() && q.jobs.len() >= MAX_QUEUED { return Err("queue_full：排队已满，请稍后再试".into()); }
+        q.jobs.push_back(Job {
+            run_id: run_id.clone(), case: case.clone(), model_id: main.id.to_string(),
+            source: source.to_string(), client: client.map(String::from), validation: None,
+            kind: JobKind::Watch(req),
+        });
+        self.inner.live.lock().unwrap().insert(run_id.clone(), LiveRun {
+            run_id: run_id.clone(), status: "queued".into(), progress: "排队中…".into(),
+            result: None, error: None, case_title: case.title.clone(), model_id: main.id.to_string(),
+            started_at: now_iso(), phase: String::new(), stop_available: false,
+        });
+        self.inner.cancel_flags.lock().unwrap().insert(run_id.clone(), Arc::new(AtomicBool::new(false)));
+        self.inner.stop_flags.lock().unwrap().insert(run_id.clone(), Arc::new(AtomicBool::new(false)));
+        self.inner.cv.notify_all();
+        Ok(run_id)
+    }
+
+    /// 监视采集阶段：请立刻结束监视并进入观察/判定阶段。返回是否找到了该任务。
+    pub fn request_judge_now(&self, run_id: &str) -> bool {
+        let flag = self.inner.stop_flags.lock().unwrap().get(run_id).cloned();
+        match flag {
+            Some(f) => {
+                f.store(true, Ordering::SeqCst);
+                if let Some(l) = self.inner.live.lock().unwrap().get_mut(run_id) {
+                    l.stop_available = false;
+                    if l.status == "running" && l.phase == "capturing" {
+                        l.progress = "正在结束监视并准备判定…".into();
+                    }
+                }
+                true
+            }
+            None => false,
+        }
     }
 
     /// Submit multiple cases as one batch. Runs on a dedicated sync thread pool;
@@ -163,6 +235,7 @@ impl Coordinator {
                     run_id: id.clone(), status: "queued".into(), progress: "批量排队中…".into(),
                     result: None, error: None, case_title: cases[i].title.clone(),
                     model_id: model_id.to_string(), started_at: now_iso(),
+                    phase: String::new(), stop_available: false,
                 });
                 cancel_flags.insert(id.clone(), flags[i].clone());
             }
@@ -253,6 +326,7 @@ impl Coordinator {
                     run_id: run_id.into(), status: "completed".into(), progress: String::new(),
                     result: Some(r.clone()), error: None, case_title: r.case_title.clone(),
                     model_id: r.model_id.clone(), started_at: r.started_at.clone(),
+                    phase: String::new(), stop_available: false,
                 };
             }
             if Instant::now() >= deadline {
@@ -260,6 +334,7 @@ impl Coordinator {
                     run_id: run_id.into(), status: "failed".into(), progress: String::new(),
                     result: None, error: Some("未找到该判定记录".into()), case_title: String::new(),
                     model_id: String::new(), started_at: String::new(),
+                    phase: String::new(), stop_available: false,
                 });
             }
             std::thread::sleep(Duration::from_millis(80));
@@ -278,6 +353,7 @@ impl Coordinator {
                         l.status = "cancelled".into(); l.progress = "已取消".into(); l.error = Some("已取消".into());
                     }
                     self.inner.cancel_flags.lock().unwrap().remove(run_id);
+                    self.inner.stop_flags.lock().unwrap().remove(run_id);
                     return "cancelled".into();
                 }
                 drop(q);
@@ -322,6 +398,7 @@ impl Coordinator {
         }
         self.inner.live.lock().unwrap().clear();
         self.inner.cancel_flags.lock().unwrap().clear();
+        self.inner.stop_flags.lock().unwrap().clear();
         Ok(n)
     }
 
@@ -333,6 +410,7 @@ impl Coordinator {
             q.jobs.clear();
         }
         for (_, flag) in self.inner.cancel_flags.lock().unwrap().iter() { flag.store(true, Ordering::SeqCst); }
+        for (_, flag) in self.inner.stop_flags.lock().unwrap().iter() { flag.store(true, Ordering::SeqCst); }
         self.inner.engine.stop();
         self.inner.cv.notify_all();
         if let Some(handle) = self.inner.worker.lock().unwrap().take() {
@@ -361,8 +439,13 @@ fn worker_loop(weak: std::sync::Weak<Inner>) {
         };
         let Some(job) = job else { continue; };
         let cancel = inner.cancel_flags.lock().unwrap().get(&job.run_id).cloned();
+        let stop_flag = inner.stop_flags.lock().unwrap().get(&job.run_id).cloned();
+        let is_watch = matches!(job.kind, JobKind::Watch(_));
         if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
-            l.status = "running".into(); l.progress = "开始判定…".into();
+            l.status = "running".into();
+            l.progress = if is_watch { "准备监视…".into() } else { "开始判定…".into() };
+            l.phase.clear();
+            l.stop_available = false;
         }
         let settings = inner.settings.read().unwrap().clone();
         let live_weak = Arc::downgrade(&inner);
@@ -381,33 +464,57 @@ fn worker_loop(weak: std::sync::Weak<Inner>) {
                     l.status = "failed".into(); l.progress = format!("失败：{}", e); l.error = Some(e);
                 }
                 inner.cancel_flags.lock().unwrap().remove(&job.run_id);
+                inner.stop_flags.lock().unwrap().remove(&job.run_id);
                 inner.queue.lock().unwrap().active = None;
                 inner.cv.notify_all();
                 continue;
             }
         };
-        let result = runner::run_case_with_options(&settings, &inner.engine, &job.case, &job.model_id, &job.run_id,
-                                      &job.source, job.client.as_deref(), cancel.as_deref(), &mut progress, &options);
+        let result = match &job.kind {
+            JobKind::Judge => runner::run_case_with_options(&settings, &inner.engine, &job.case, &job.model_id, &job.run_id,
+                                          &job.source, job.client.as_deref(), cancel.as_deref(), &mut progress, &options),
+            JobKind::Watch(req) => {
+                let mut opts = options.clone();
+                opts.validation = None;
+                let live_weak_stage = Arc::downgrade(&inner);
+                let run_id_for_stage = job.run_id.clone();
+                let mut stage_cb = move |st: WatchStage| {
+                    if let Some(inner) = live_weak_stage.upgrade() {
+                        if let Some(l) = inner.live.lock().unwrap().get_mut(&run_id_for_stage) {
+                            l.phase = st.as_str().to_string();
+                            l.stop_available = st == WatchStage::Capturing;
+                        }
+                    }
+                };
+                runner::run_watch_case(&settings, &inner.engine, &job.case, req, &job.run_id,
+                                       &job.source, job.client.as_deref(), cancel.as_deref(), stop_flag.as_deref(),
+                                       &mut progress, &mut stage_cb, &opts)
+            }
+        };
         match result {
             Ok(run) => {
                 let _ = inner.store.save_run(&run);
                 if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
                     l.status = "completed".into(); l.progress = format!("完成：{}", run.overall.display());
                     l.result = Some(run); l.error = None;
+                    l.phase.clear(); l.stop_available = false;
                 }
             }
             Err(e) if e == runner::CANCELLED => {
                 if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
                     l.status = "cancelled".into(); l.progress = "已取消".into(); l.error = Some("已取消".into());
+                    l.phase.clear(); l.stop_available = false;
                 }
             }
             Err(e) => {
                 if let Some(l) = inner.live.lock().unwrap().get_mut(&job.run_id) {
                     l.status = "failed".into(); l.progress = format!("失败：{}", e); l.error = Some(e);
+                    l.phase.clear(); l.stop_available = false;
                 }
             }
         }
         inner.cancel_flags.lock().unwrap().remove(&job.run_id);
+        inner.stop_flags.lock().unwrap().remove(&job.run_id);
         inner.queue.lock().unwrap().active = None;
         inner.cv.notify_all();
     }

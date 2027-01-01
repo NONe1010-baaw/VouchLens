@@ -351,12 +351,16 @@ impl MCPDispatcher {
             })
         }).collect();
         let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+        // 普通判定（附件）不需要任何系统权限；只有「监视判定」流程在 macOS 需要屏幕录制权限。
+        let screen_perm = if cfg!(target_os = "macos") { "required_for_monitor" }
+            else if cfg!(target_os = "windows") { "not_required" }
+            else { "tool_dependent" };
         ok_tool(json!({
             "appVersion": APP_VERSION, "platform": platform,
             "engine": {"state": engine_state, "modelId": alias, "port": s.port},
             "activeRun": Value::Null,
             "models": models,
-            "permissions": {"microphone": "not_required", "screenRecording": "not_required", "accessibility": "not_required"},
+            "permissions": {"microphone": "not_required", "screenRecording": screen_perm, "accessibility": "not_required"},
             "mcp": {"httpPort": crate::CONTROL_PORT, "stdio": "vouchlens-mcp"}
         }))
     }
@@ -364,7 +368,8 @@ impl MCPDispatcher {
     fn tool_judge(&self, args: &Value, client_info: Option<&Value>) -> MCPToolOutput {
         let expectation = args.get("expectation").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         if expectation.is_empty() { return err_tool("expectation 必填且不能为空".into()); }
-        let title = args.get("title").and_then(|v| v.as_str()).unwrap_or("MCP 判定").trim().to_string();
+        // 标题留空：由模型在判定后自动总结（已有标题不覆盖）。
+        let title = args.get("title").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
         let steps = args.get("steps").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let checkpoints: Option<Vec<String>> = args.get("checkpoints").and_then(|v| v.as_array())
             .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect::<Vec<_>>())
@@ -755,7 +760,7 @@ fn tools() -> Value {
             "name": "vouchlens_judge", "title": "发起判定",
             "description": "对一次软件测试做多模态判定：按期望结果逐检查点给出 通过/不通过/存疑，并给出理由与证据。传入期望结果与证据文件绝对路径（图片/音频/视频），用本机 ≤4B 模型判定。默认同步等 20 秒；排队或未完成会返回 runId，用 vouchlens_run_wait 继续等。",
             "inputSchema": {"type": "object", "required": ["expectation"], "additionalProperties": false, "properties": {
-                "title": {"type": "string", "maxLength": 120, "description": "这次判定的名字（可选）"},
+                "title": {"type": "string", "maxLength": 120, "description": "这次判定的名字（可选；留空时由模型根据期望结果自动总结标题）"},
                 "expectation": {"type": "string", "minLength": 1, "maxLength": 4000, "description": "期望结果（判定依据，必填）。可写多条（编号或分行），会自动拆成检查点"},
                 "steps": {"type": "string", "maxLength": 4000, "description": "操作步骤或补充上下文（可选）"},
                 "checkpoints": {"type": "array", "maxItems": 12, "items": {"type": "string"}, "description": "可选：自己列检查点；不传则由 VouchLens 从期望结果拆"},
