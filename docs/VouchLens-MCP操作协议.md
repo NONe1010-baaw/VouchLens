@@ -14,7 +14,7 @@ vouchlens-mcp（stdio 桥）
    │  POST http://127.0.0.1:11436/control/<tool>  Authorization: Bearer <token>
    ▼
 vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
-   ├─ Coordinator：排队 / 等待 / 取消（界面「开始判定」共用）
+   ├─ Coordinator：排队 / 等待 / 取消（界面「监视判定」共用）
    ├─ Store：db.sqlite + runs/<runId>/report.md ←→ 界面「记录」
    ├─ EngineManager → llama-server 127.0.0.1:11435
    └─ Resources/model_link.json → 模型检查与下载
