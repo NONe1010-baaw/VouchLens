@@ -22,4 +22,4 @@ Screenshots (real 0.3.0 UI, clean demo data only; the Test page is now the「监
 - `截图-0.3-设置-AI接入.png` — Settings · MCP configuration (11 tools)
 - `截图-0.3-设置-高级.png` — Settings · Advanced, including monitor interval / max frames / max seconds
 
-The 0.2.2 screenshots (`截图-0.2-*.png`) are kept as static evidence for the 9-case benchmark in `bench/cases.json`.
+These 0.3.0 screenshots are also the static evidence for the 9-case benchmark in `bench/cases.json`.

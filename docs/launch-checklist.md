@@ -15,8 +15,8 @@
 
 - `assets/banner.svg`：README 顶部横幅（跨平台 Rust + Slint 口径）。
 - `assets/social-preview.png`：社交预览图（由 `assets/social-preview.svg` 用无头 Chrome 渲染，可改 SVG 后重渲染）。
-- 真实界面截图：`docs/截图-0.3-*.png`（0.3.0 实际界面：监视判定主窗口、记录页含清空按钮、设置三页；只含演示数据。0.2.2 的 `docs/截图-0.2-*.png` 仅保留给 `bench/cases.json` 的 9 条基准用例）。
-- 基准：`bench/README.md` + `bench/results/`（9 条标注用例，基于 0.2.2 截图重跑，qwen3-vl-4b 8/9）。
+- 真实界面截图：`docs/截图-0.3-*.png`（0.3.0 实际界面：监视判定主窗口、记录页含清空按钮、设置三页；只含演示数据，同时是 `bench/cases.json` 9 条基准用例的静态证据）。
+- 基准：`bench/README.md` + `bench/results/`（9 条标注用例，截图与预期已更新为 0.3.0 界面；已有 8/9 等结果基于 0.2.2 截图，仅作历史记录，0.3.0 截图重跑待补）。
 - 发布工作流：`.github/workflows/release.yml`（推 `v*` 标签构建 macOS app zip、Windows x64 zip、Linux x64 tar.gz + sha256 并建 Release）；CI 工作流覆盖 Windows + Linux（macOS 本机构建验证）。
 
 ## 3. 首次发布步骤

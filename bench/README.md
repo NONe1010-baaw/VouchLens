@@ -2,7 +2,7 @@
 
 本目录包含两层基准：
 
-1. **9 例真实 UI sanity benchmark**（`bench/cases.json`）— 用 VouchLens 自己的 0.2.x 截图，覆盖 pass/fail/uncertain 三种裁决，用于抓提示词与裁决解析回归。
+1. **9 例真实 UI sanity benchmark**（`bench/cases.json`）— 用 VouchLens 自己的 0.3.0 截图（`docs/截图-0.3-*.png`），覆盖 pass/fail/uncertain 三种裁决，用于抓提示词与裁决解析回归。
 2. **354 例可复现标注数据集**（`bench/dataset/manifest.jsonl`）— 按应用类型 / 证据类型 / 失败模式分类，带逐检查点人工标注，用于计算误报率、漏报率与后续置信度校准。
 
 > 已在本机用真实 `qwen3-vl-4b` 跑完全部 354 例（完全本地离线，预测来源 `bench/results/predictions-qwen3-vl-4b.jsonl`），并生成真实指标、70/30 留出集校准、一致性与多模型交叉验证结果。**注意：数据集是确定性合成证据，以下数字只描述该数据集与 `qwen3-vl-4b`，不是真实应用上的普遍准确率保证。**
@@ -21,7 +21,9 @@ python3 bench/run_bench.py --model qwen3-vl-4b --only main-01,history-04
 | `qwen3-vl-4b` | 2026-12-30 | 0.2.2 screenshots | **8/9** | 4/4 | 2/3 | 2/2 | `results/20261230-165322-qwen3-vl-4b.md` |
 | `qwen3-vl-4b` | 2026-12-30 | 0.2.1 screenshots（历史） | **8/9** | 4/4 | 2/3 | 2/2 | `results/20261230-140216-qwen3-vl-4b.md` |
 
-0.2.2 截图刷新后已用真实模型重跑（20261230-165322，单例耗时 48.0–81.8 秒，当时机器还在并发跑 354 例数据集）。0.2.2 截图（`docs/截图-0.2-*.png`）保留为本基准的静态证据，README 展示图已更新为 0.3.0 界面（`docs/截图-0.3-*.png`）。两次运行唯一未命中都是 main-02：期望 fail，模型输出 uncertain。
+0.2.2 截图刷新后已用真实模型重跑（20261230-165322，单例耗时 48.0–81.8 秒，当时机器还在并发跑 354 例数据集）。两次运行唯一未命中都是 main-02：期望 fail，模型输出 uncertain。
+
+**0.3.0 截图替换说明**：`bench/cases.json` 的图片与对应预期/说明已改为 0.3.0 界面截图（`docs/截图-0.3-*.png`，旧的 0.2.2 截图已删除）。上表结果均在 0.2.2 截图上测得，仅作历史记录保留；0.3.0 截图上的重跑尚未执行。
 
 ## 2. 354 例标注数据集
 
