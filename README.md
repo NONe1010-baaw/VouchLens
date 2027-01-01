@@ -16,13 +16,14 @@
 
 [中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [v0.3.0 notes (zh)](docs/0.3.0-任务交付说明.md) · [v0.2.3 notes (zh)](docs/0.2.3-任务交付说明.md) · [v0.2.2 notes](docs/0.2.2-更新说明.md) · [MCP protocol (EN)](docs/mcp-protocol.en.md) · [MCP protocol (ZH)](docs/VouchLens-MCP操作协议.md) · [Benchmark](bench/README.md)
 
-![VouchLens main window (v0.2.2, native Rust + Slint UI)](docs/截图-0.2-主窗口.png)
+![VouchLens main window (v0.3.0, native Rust + Slint UI)](docs/截图-0.3-主窗口.png)
 
-<sub>Actual v0.2.2 build. The History page can wipe the local database, reports, and attachment copies in one click:</sub>
+<sub>Actual v0.3.0 build — the Test page is now the「监视判定」monitor flow. The History page can wipe the local database, reports, and attachment copies in one click:</sub>
 
 | History (with Clear button) | Settings · Models |
 | --- | --- |
-| ![History](docs/截图-0.2-记录页.png) | ![Settings · Models](docs/截图-0.2-设置-模型管理.png) |
+| ![History](docs/截图-0.3-记录页.png) | ![Settings · Models](docs/截图-0.3-设置-模型管理.png) |
+| ![Settings · MCP configuration](docs/截图-0.3-设置-AI接入.png) | ![Settings · Advanced](docs/截图-0.3-设置-高级.png) |
 
 ## Why
 

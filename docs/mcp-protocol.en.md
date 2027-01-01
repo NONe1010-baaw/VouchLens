@@ -121,7 +121,7 @@ unsupported protocol version.
 
 Platform paths: macOS `/Applications/VouchLens.app/Contents/MacOS/vouchlens-mcp`; Windows `<unzipped>\vouchlens-mcp.exe`; Linux `<unzipped>/vouchlens-mcp`. The same JSON is shown in **Settings › AI 接入**.
 
-## Known gaps (0.2.2)
+## Known gaps (0.3.0)
 
 - `notifications/progress` and `prompts` are not implemented; poll with
   `vouchlens_run_wait` / `vouchlens_run_get`.

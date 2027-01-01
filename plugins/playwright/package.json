@@ -1,6 +1,6 @@
 {
   "name": "vouchlens-playwright",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "type": "module",
   "description": "Playwright fixture + reporter that screenshots failures and asks local VouchLens to judge",
   "license": "MIT",
