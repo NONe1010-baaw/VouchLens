@@ -59,11 +59,11 @@ pub const PRESETS: &[ModelPreset] = &[
     },
     ModelPreset {
         id: "qwen3.5-4b", display_name: "Qwen3.5-4B",
-        model_file: "qwen3.5-4b-abliterated/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
-        mmproj_file: "qwen3.5-4b-abliterated/Huihui-Qwen3.5-4B-abliterated.mmproj-Q8_0.gguf",
+        model_file: "qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf",
+        mmproj_file: "qwen3.5-4b/mmproj-Qwen3.5-4B-Q8_0.gguf",
         alias: "qwen3.5-4b", context_length: 16384,
         supports_audio: false, supports_video: true, native_video_max_seconds: 0.0, max_video_frames: 6,
-        params: "4B", params_b: 4.0, notes: "本地已有，推理快，备用；视频走抽帧",
+        params: "4B", params_b: 4.0, notes: "官方 Qwen3.5-4B（Apache-2.0）：推理快，交叉复核 / 升级裁决备用；视频走抽帧",
     },
 ];
 

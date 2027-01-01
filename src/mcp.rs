@@ -635,7 +635,7 @@ impl MCPDispatcher {
                 json!({"path": f.path, "role": f.role, "bytes": f.bytes, "present": present, "sizeOK": size_ok})
             }).collect()).unwrap_or_default();
             let total_bytes = lm.as_ref().map(|m| m.total_bytes).unwrap_or_else(|| {
-                // qwen3.5-4b 不在清单：按实际文件大小
+                // 未在下载清单中的模型：按实际文件大小
                 let a = std::fs::metadata(p.model_path(&s)).map(|m| m.len()).unwrap_or(0);
                 let b = std::fs::metadata(p.mmproj_path(&s)).map(|m| m.len()).unwrap_or(0);
                 a + b

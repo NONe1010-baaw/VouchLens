@@ -193,8 +193,7 @@ fn refresh_models_ui(app: &AppWindow, st: &UiState) {
             }
         } else {
             let label = if lm.is_some() { "下载".to_string() } else { "不可下载".to_string() };
-            let st_text = if p.id == "qwen3.5-4b" { "仅本地已有".to_string() } else { "未下载".to_string() };
-            (st_text, muted_color(), label, 0.0, lm.is_some() && active.is_none())
+            ("未下载".to_string(), muted_color(), label, 0.0, lm.is_some() && active.is_none())
         };
         let caps = format!("{}{}{}", "text/image", if p.supports_audio { "/audio" } else { "" }, if p.supports_video { "/video" } else { "" });
         let mut detail = format!("{} · {} · {}", p.params, caps, p.notes);

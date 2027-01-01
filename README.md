@@ -161,7 +161,7 @@ Full schemas, error codes, and examples: [docs/mcp-protocol.en.md](docs/mcp-prot
 | --- | --- | --- | --- | --- |
 | `qwen3-vl-4b` | 4B | text / image / video | Apache-2.0 | Qwen3VL-4B-Instruct Q4_K_M (2.50 GB) + mmproj F16 (836 MB) |
 | `lfm3-omni-2b` | 2.2B | text / image / audio / video | LFM Open License | LFM3-Omni-2B Q4_K_M (1.10 GB) + mmproj Q8_0 (507 MB) |
-| `qwen3.5-4b` | 4B | text / image / video | local-only, no auto download | bring your own GGUF |
+| `qwen3.5-4b` | 4B | text / image / video | Apache-2.0 | Official Qwen3.5-4B: Qwen3.5-4B Q4_K_M (3.03 GB) + mmproj Q8_0 (367 MB) |
 
 ## Architecture
 

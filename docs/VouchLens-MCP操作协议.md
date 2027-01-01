@@ -57,7 +57,7 @@ vouchlens-app（桌面界面；未运行时由桥自动以 --headless 启动）
 | `vouchlens_models_list` | 模型就绪度、文件大小、能力、许可、下载进度 | 无 |
 | `vouchlens_models_download` | 按 `Resources/model_link.json` 下载模型（续传、大小 + SHA-256 校验、多源回退） | `modelId` |
 
-模型 id：`qwen3-vl-4b`（图片/视频优先）、`lfm3-omni-2b`（音频 / 带声录屏优先）、`qwen3.5-4b`（本地自备）。
+模型 id：`qwen3-vl-4b`（图片/视频优先）、`lfm3-omni-2b`（音频 / 带声录屏优先）、`qwen3.5-4b`（交叉复核 / 升级裁决备用）。
 
 ### 判定结果
 

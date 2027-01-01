@@ -161,7 +161,7 @@ Windows 下把 `target/release/` 换成 `target\\release\\` 并加 `.exe`。
 | --- | --- | --- | --- | --- |
 | `qwen3-vl-4b` | 4B | 文本 / 图片 / 视频 | Apache-2.0 | Qwen3VL-4B-Instruct Q4_K_M（2.50 GB）+ mmproj F16（836 MB） |
 | `lfm3-omni-2b` | 2.2B | 文本 / 图片 / 音频 / 视频 | LFM Open License | LFM3-Omni-2B Q4_K_M（1.10 GB）+ mmproj Q8_0（507 MB） |
-| `qwen3.5-4b` | 4B | 文本 / 图片 / 视频 | 仅本机，不可自动下载 | 自备 GGUF |
+| `qwen3.5-4b` | 4B | 文本 / 图片 / 视频 | Apache-2.0 | 官方 Qwen3.5-4B：Qwen3.5-4B Q4_K_M（3.03 GB）+ mmproj Q8_0（367 MB） |
 
 ## 结构
 
